@@ -2,12 +2,12 @@
 
 Semester: FS25
 
-Group Number: _
+Group Number: 1
 
 Students:
-- 1
-- 2
-- 3
+- 1 Adrian Miller
+- 2 Marco Worni
+- 3 Shukanand Ananthavel
   
 ## Project Idea
 
