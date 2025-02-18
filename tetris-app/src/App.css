@@ -1,8 +1,9 @@
 #root {
-  max-width: 1280px;
-  margin: 0 auto;
-  padding: 2rem;
-  text-align: center;
+  width: 100vw;
+  height: 100vh;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
 }
 
 .logo {
@@ -39,4 +40,151 @@
 
 .read-the-docs {
   color: #888;
+}
+
+.landing-page {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  background-color: #242424;
+}
+
+.hero {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  padding: 0 2rem;
+}
+
+.hero h1 {
+  font-size: 4rem;
+  margin: 0.5rem 0;
+  color: #ffffff;
+}
+
+.hero p {
+  font-size: 1.5rem;
+  color: #cccccc;
+  margin-bottom: 2rem;
+}
+
+.cta-button {
+  background-color: #1a1a1a;
+  border: 2px solid #ffffff;
+  border-radius: 12px;
+  color: #ffffff;
+  padding: 1rem 2rem;
+  font-size: 1.2rem;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  margin-top: 1rem;
+}
+
+.cta-button:hover {
+  background-color: #ffffff;
+  color: #000000;
+  transform: scale(1.05);
+}
+
+@keyframes fallDown {
+  from {
+    transform: translateY(-100vh);
+  }
+  to {
+    transform: translateY(100vh);
+  }
+}
+
+@keyframes rotate90 {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.blocks-container {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.tetris-block-wrapper {
+  position: absolute;
+  width: 180px;
+  height: 180px;
+  animation: fallDown linear infinite;
+}
+
+.tetris-block {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  opacity: 0.15;
+  animation: rotate90 steps(4) infinite;
+}
+
+.tetris-block-wrapper:nth-child(1) { 
+  left: 15%; 
+  animation-duration: 18s;
+}
+.tetris-block-wrapper:nth-child(1) .tetris-block {
+  animation-duration: 4.2s;
+}
+
+.tetris-block-wrapper:nth-child(2) { 
+  left: 45%; 
+  animation-duration: 15s;
+  animation-delay: -7s;
+}
+.tetris-block-wrapper:nth-child(2) .tetris-block {
+  animation-duration: 3.8s;
+}
+
+.tetris-block-wrapper:nth-child(3) { 
+  left: 75%; 
+  animation-duration: 17s;
+  animation-delay: -3s;
+}
+.tetris-block-wrapper:nth-child(3) .tetris-block {
+  animation-duration: 4.5s;
+}
+
+.tetris-block-wrapper:nth-child(4) { 
+  left: 25%; 
+  animation-duration: 16s;
+  animation-delay: -9s;
+}
+.tetris-block-wrapper:nth-child(4) .tetris-block {
+  animation-duration: 3.5s;
+}
+
+.tetris-block-wrapper:nth-child(5) { 
+  left: 60%; 
+  animation-duration: 19s;
+  animation-delay: -5s;
+}
+.tetris-block-wrapper:nth-child(5) .tetris-block {
+  animation-duration: 4.9s;
+}
+
+.tetris-block-wrapper:nth-child(6) { 
+  left: 85%; 
+  animation-duration: 14s;
+  animation-delay: -11s;
+}
+.tetris-block-wrapper:nth-child(6) .tetris-block {
+  animation-duration: 4.3s;
 }
