@@ -1,20 +1,10 @@
-require('dotenv').config();
-const express = require('express');
-const cors = require('cors');
+import dotenv from 'dotenv'
+import app from './src/app.js'
 
-const app = express();
+dotenv.config()
 
-// Middleware
-app.use(cors()); // Allows requests from frontend
-app.use(express.json()); // Parses JSON request bodies
+const port = process.env.PORT || 3001
 
-// Test Route
-app.get('/', (req, res) => {
-    res.json({ message: "Tetris Backend is Running!" });
-});
-
-// Start the Server
-const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => {
-    console.log(`Server running on http://localhost:${PORT}`);
-});
+app.listen(port, () => {
+  console.log(`Server running on port ${port}`)
+})

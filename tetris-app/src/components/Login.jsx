@@ -41,6 +41,21 @@ function Login() {
     }
   }
 
+  const handleGithubLogin = async () => {
+    try {
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: 'github',
+        options: {
+          redirectTo: `${window.location.origin}/game`
+        }
+      })
+      
+      if (error) throw error
+    } catch (error) {
+      console.error('Error:', error.message)
+    }
+  }
+
   const handleGuestLogin = () => {
     navigate('/game', { state: { isGuest: true } })
   }
@@ -54,7 +69,7 @@ function Login() {
             <img src="/google-icon.svg" alt="Google" />
             Continue with Google
           </button>
-          <button className="login-button github">
+          <button className="login-button github" onClick={handleGithubLogin}>
             <img src="/github-icon.svg" alt="GitHub" />
             Continue with GitHub
           </button>
