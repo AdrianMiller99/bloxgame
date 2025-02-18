@@ -1,16 +1,37 @@
 import '../styles/Login.css'
 import { supabase } from '../lib/supabase'
 import { useNavigate } from 'react-router-dom'
+import { useEffect } from 'react'
 
 function Login() {
   const navigate = useNavigate();
+
+  useEffect(() => {
+    // Check if user is already authenticated
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      if (session) {
+        navigate('/game')
+      }
+    })
+
+    // Listen for auth changes
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (session) {
+        navigate('/game')
+      }
+    })
+
+    return () => subscription.unsubscribe()
+  }, [navigate])
 
   const handleGoogleLogin = async () => {
     try {
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
-          redirectTo: window.location.origin
+          redirectTo: `${window.location.origin}/game`
         }
       })
       
@@ -21,8 +42,7 @@ function Login() {
   }
 
   const handleGuestLogin = () => {
-    // Implement guest login logic
-    navigate('/game') // or wherever you want guests to go
+    navigate('/game', { state: { isGuest: true } })
   }
 
   return (

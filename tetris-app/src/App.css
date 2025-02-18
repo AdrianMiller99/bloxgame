@@ -137,7 +137,7 @@
 }
 
 .tetris-block-wrapper:nth-child(1) { 
-  left: 15%; 
+  left: 2%; 
   animation-duration: 18s;
 }
 .tetris-block-wrapper:nth-child(1) .tetris-block {
@@ -145,7 +145,7 @@
 }
 
 .tetris-block-wrapper:nth-child(2) { 
-  left: 45%; 
+  left: 17%; 
   animation-duration: 15s;
   animation-delay: -7s;
 }
@@ -154,7 +154,7 @@
 }
 
 .tetris-block-wrapper:nth-child(3) { 
-  left: 75%; 
+  left: 32%; 
   animation-duration: 17s;
   animation-delay: -3s;
 }
@@ -163,7 +163,7 @@
 }
 
 .tetris-block-wrapper:nth-child(4) { 
-  left: 25%; 
+  left: 47%; 
   animation-duration: 16s;
   animation-delay: -9s;
 }
@@ -172,7 +172,7 @@
 }
 
 .tetris-block-wrapper:nth-child(5) { 
-  left: 60%; 
+  left: 62%; 
   animation-duration: 19s;
   animation-delay: -5s;
 }
@@ -181,10 +181,19 @@
 }
 
 .tetris-block-wrapper:nth-child(6) { 
-  left: 85%; 
+  left: 77%; 
   animation-duration: 14s;
   animation-delay: -11s;
 }
 .tetris-block-wrapper:nth-child(6) .tetris-block {
   animation-duration: 4.3s;
+}
+
+.tetris-block-wrapper:nth-child(7) { 
+  left: 87%; 
+  animation-duration: 16s;
+  animation-delay: -8s;
+}
+.tetris-block-wrapper:nth-child(7) .tetris-block {
+  animation-duration: 4.1s;
 }

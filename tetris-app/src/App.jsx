@@ -3,12 +3,18 @@ import { useEffect, useState } from 'react'
 import { supabase } from './lib/supabase'
 import './App.css'
 import Login from './components/Login'
+import Game from './components/Game'
 
 function Home() {
   const navigate = useNavigate();
 
-  const handlePlayNow = () => {
-    navigate('/login');
+  const handlePlayNow = async () => {
+    const { data: { session } } = await supabase.auth.getSession()
+    if (session) {
+      navigate('/game')
+    } else {
+      navigate('/login')
+    }
   };
 
   return (
@@ -36,6 +42,9 @@ function Home() {
         </div>
         <div className="tetris-block-wrapper">
           <img src="/block6.svg" alt="Block 6" className="tetris-block" />
+        </div>
+        <div className="tetris-block-wrapper">
+          <img src="/block7.svg" alt="Block 7" className="tetris-block" />
         </div>
       </section>
     </div>
@@ -66,6 +75,7 @@ function App() {
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/login" element={<Login />} />
+        <Route path="/game" element={<Game />} />
         {/* Add protected routes here */}
       </Routes>
     </Router>
