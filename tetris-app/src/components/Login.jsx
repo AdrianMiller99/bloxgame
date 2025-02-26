@@ -60,6 +60,24 @@ function Login() {
     navigate('/game', { state: { isGuest: true } })
   }
 
+  const createUserRecord = async (userId, username) => {
+    try {
+      await fetch(`${API_URL}/api/users`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          id: userId,
+          username: username
+        }),
+      })
+    } catch (error) {
+      console.error('Error creating user record:', error)
+      // Continue anyway - not critical for the login flow
+    }
+  }
+
   return (
     <div className="login-container">
       <div className="login-box">

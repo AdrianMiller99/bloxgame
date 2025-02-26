@@ -70,4 +70,18 @@
 .button:disabled {
   opacity: 0.5;
   cursor: not-allowed;
+}
+
+.lobby-buttons {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.button.danger {
+  background-color: #e53935;
+  color: #ffffff;
+}
+
+.button.danger:hover {
+  background-color: #f44336;
 } 

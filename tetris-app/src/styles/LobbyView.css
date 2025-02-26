@@ -1,0 +1,73 @@
+.lobby-view-container {
+  width: 100%;
+  max-width: 800px;
+  padding: 2rem;
+}
+
+.lobby-view-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 2rem;
+}
+
+.lobby-view-header h2 {
+  margin: 0;
+  font-size: 2rem;
+  color: #ffffff;
+}
+
+.lobby-actions {
+  display: flex;
+  gap: 1rem;
+}
+
+.players-container {
+  background-color: #1a1a1a;
+  border-radius: 12px;
+  padding: 1.5rem;
+}
+
+.players-container h3 {
+  margin-top: 0;
+  margin-bottom: 1rem;
+  color: #ffffff;
+  font-size: 1.3rem;
+}
+
+.players-list {
+  min-height: 200px;
+}
+
+.player-item {
+  padding: 0.8rem;
+  border-bottom: 1px solid #333;
+  display: flex;
+  align-items: center;
+}
+
+.player-item:last-child {
+  border-bottom: none;
+}
+
+.player-name {
+  color: #ffffff;
+  font-size: 1.1rem;
+}
+
+.host-indicator {
+  color: #646cff;
+  font-size: 0.9rem;
+}
+
+.no-players {
+  text-align: center;
+  color: #666;
+  padding: 2rem 0;
+}
+
+.loading-message {
+  text-align: center;
+  color: #ffffff;
+  font-size: 1.2rem;
+} 

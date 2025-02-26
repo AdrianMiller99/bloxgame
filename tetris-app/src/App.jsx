@@ -4,6 +4,7 @@ import { supabase } from './lib/supabase'
 import './App.css'
 import Login from './components/Login'
 import Game from './components/Game'
+import LobbyView from './components/LobbyView'
 
 function Home() {
   const navigate = useNavigate();
@@ -76,6 +77,7 @@ function App() {
         <Route path="/" element={<Home />} />
         <Route path="/login" element={<Login />} />
         <Route path="/game" element={<Game />} />
+        <Route path="/lobby/:lobbyId" element={<LobbyView user={session?.user} />} />
         {/* Add protected routes here */}
       </Routes>
     </Router>

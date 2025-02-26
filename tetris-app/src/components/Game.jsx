@@ -23,6 +23,20 @@ function Game() {
         navigate('/login')
       } else if (user) {
         setUser(user)
+        
+        // Ensure user record exists
+        fetch(`${API_URL}/api/users`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            id: user.id,
+            username: user.email || user.user_metadata?.name
+          }),
+        }).catch(error => {
+          console.error('Error ensuring user record exists:', error)
+        })
       }
     })
   }, [navigate, isGuest])
@@ -81,6 +95,86 @@ function Game() {
     }
   }
 
+  const handleJoinLobby = async (lobbyId, hasPassword) => {
+    if (hasPassword) {
+      // For simplicity, we're not implementing the password prompt UI in this example
+      const password = prompt('Please enter the lobby password:')
+      if (!password) return
+      
+      try {
+        const response = await fetch(`${API_URL}/api/lobbies/${lobbyId}/join`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            playerId: user?.id,
+            password
+          }),
+        })
+        
+        if (!response.ok) {
+          const errorData = await response.json()
+          alert(errorData.error || 'Failed to join lobby')
+          return
+        }
+        
+        navigate(`/lobby/${lobbyId}`)
+      } catch (error) {
+        console.error('Error joining lobby:', error.message)
+      }
+    } else {
+      try {
+        const response = await fetch(`${API_URL}/api/lobbies/${lobbyId}/join`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            playerId: user?.id
+          }),
+        })
+        
+        if (!response.ok) {
+          const errorData = await response.json()
+          alert(errorData.error || 'Failed to join lobby')
+          return
+        }
+        
+        navigate(`/lobby/${lobbyId}`)
+      } catch (error) {
+        console.error('Error joining lobby:', error.message)
+      }
+    }
+  }
+
+  const handleDeleteLobby = async (lobbyId) => {
+    if (!confirm('Are you sure you want to delete this lobby?')) return;
+    
+    try {
+      const response = await fetch(`${API_URL}/api/lobbies/${lobbyId}`, {
+        method: 'DELETE',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          hostId: user?.id
+        }),
+      });
+      
+      if (!response.ok) {
+        const errorData = await response.json();
+        alert(errorData.error || 'Failed to delete lobby');
+        return;
+      }
+      
+      // Refresh lobbies list
+      fetchLobbies();
+    } catch (error) {
+      console.error('Error deleting lobby:', error.message);
+    }
+  }
+
   return (
     <div className="game-container">
       <Header user={user} />
@@ -108,9 +202,24 @@ function Game() {
                     {lobby.name}
                     {lobby.password && <span className="password-indicator">🔒</span>}
                   </span>
-                  <button className="button secondary">
-                    Join
-                  </button>
+                  <div className="lobby-buttons">
+                    <button 
+                      className="button secondary"
+                      onClick={() => handleJoinLobby(lobby.id, !!lobby.password)}
+                      disabled={isGuest}
+                    >
+                      Join
+                    </button>
+                    
+                    {lobby.host_id === user?.id && (
+                      <button 
+                        className="button danger"
+                        onClick={() => handleDeleteLobby(lobby.id)}
+                      >
+                        Delete
+                      </button>
+                    )}
+                  </div>
                 </div>
               ))
             )}
