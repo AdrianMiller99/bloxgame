@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import PropTypes from 'prop-types'
 import '../styles/TetrisGame.css'
+import {supabase} from "../lib/supabase.js";
 
 // Tetris piece shapes
 const TETROMINOS = {
@@ -74,7 +75,7 @@ const randomTetromino = () => {
   return TETROMINOS[randShape]
 }
 
-function TetrisGame({ onExit }) {
+function TetrisGame({ onExit, user }) {
   const [board, setBoard] = useState(createBoard())
   const [currentPiece, setCurrentPiece] = useState(null)
   const [position, setPosition] = useState({ x: 0, y: 0 })
@@ -82,12 +83,12 @@ function TetrisGame({ onExit }) {
   const [score, setScore] = useState(0)
   const [dropTime, setDropTime] = useState(1000)
   const [gameActive, setGameActive] = useState(true)
-  
+
   // Initialize game
   useEffect(() => {
     resetGame()
   }, [])
-  
+
   const resetGame = () => {
     setBoard(createBoard())
     const newPiece = randomTetromino()
@@ -98,7 +99,7 @@ function TetrisGame({ onExit }) {
     setDropTime(1000)
     setGameActive(true)
   }
-  
+
   // Check for collisions
   const checkCollision = useCallback((piece, pos, board) => {
     for (let y = 0; y < piece.shape.length; y++) {
@@ -119,11 +120,11 @@ function TetrisGame({ onExit }) {
     }
     return false
   }, [])
-  
+
   // Rotate a piece
   const rotate = (piece) => {
     // Transpose matrix
-    const rotated = piece.shape.map((_, index) => 
+    const rotated = piece.shape.map((_, index) =>
       piece.shape.map(row => row[index])
     )
     // Reverse each row to get a rotated matrix
@@ -132,31 +133,31 @@ function TetrisGame({ onExit }) {
       shape: rotated.map(row => row.reverse())
     }
   }
-  
+
   // Move piece left or right
   const movePiece = (dir) => {
     if (!gameActive || gameOver) return
-    
+
     const newPos = { ...position, x: position.x + dir }
     if (!checkCollision(currentPiece, newPos, board)) {
       setPosition(newPos)
     }
   }
-  
+
   // Rotate the piece
   const rotatePiece = () => {
     if (!gameActive || gameOver) return
-    
+
     const rotatedPiece = rotate(currentPiece)
     if (!checkCollision(rotatedPiece, position, board)) {
       setCurrentPiece(rotatedPiece)
     }
   }
-  
+
   // Drop the piece one row
   const dropPiece = () => {
     if (!gameActive || gameOver) return
-    
+
     const newPos = { ...position, y: position.y + 1 }
     if (!checkCollision(currentPiece, newPos, board)) {
       setPosition(newPos)
@@ -165,11 +166,11 @@ function TetrisGame({ onExit }) {
       mergePieceWithBoard()
     }
   }
-  
+
   // Hard drop
   const hardDropPiece = () => {
     if (!gameActive || gameOver) return
-    
+
     let newPos = { ...position }
     while (!checkCollision(currentPiece, { ...newPos, y: newPos.y + 1 }, board)) {
       newPos.y += 1
@@ -177,11 +178,11 @@ function TetrisGame({ onExit }) {
     setPosition(newPos)
     mergePieceWithBoard()
   }
-  
+
   // Merge the piece with the board when it lands
   const mergePieceWithBoard = () => {
     const newBoard = [...board]
-    
+
     currentPiece.shape.forEach((row, y) => {
       row.forEach((value, x) => {
         if (value !== 0) {
@@ -189,7 +190,7 @@ function TetrisGame({ onExit }) {
         }
       })
     })
-    
+
     // Check for completed rows
     const completedRows = newBoard.reduce((acc, row, index) => {
       if (row.every(cell => cell !== 0)) {
@@ -197,39 +198,39 @@ function TetrisGame({ onExit }) {
       }
       return acc
     }, [])
-    
+
     // Clear completed rows and add new rows at the top
     if (completedRows.length > 0) {
       let updatedBoard = newBoard.filter((_, index) => !completedRows.includes(index))
       const newRows = Array.from(Array(completedRows.length), () => Array(10).fill(0))
       updatedBoard = [...newRows, ...updatedBoard]
-      
+
       // Update score
       const pointsScored = completedRows.length * 100
       setScore(prevScore => prevScore + pointsScored)
-      
+
       setBoard(updatedBoard)
     } else {
       setBoard(newBoard)
     }
-    
+
     // Generate a new piece
     const newPiece = randomTetromino()
     setCurrentPiece(newPiece)
     setPosition({ x: 4, y: 0 })
-    
+
     // Check if game over
     if (checkCollision(newPiece, { x: 4, y: 0 }, newBoard)) {
       setGameOver(true)
       setGameActive(false)
     }
   }
-  
+
   // Handle key events
   useEffect(() => {
     const handleKeyDown = (e) => {
       if (!gameActive) return
-      
+
       switch(e.keyCode) {
         case 37: // Left arrow
           movePiece(-1)
@@ -250,49 +251,103 @@ function TetrisGame({ onExit }) {
           break
       }
     }
-    
+
     document.addEventListener('keydown', handleKeyDown)
     return () => {
       document.removeEventListener('keydown', handleKeyDown)
     }
   }, [gameActive, gameOver, currentPiece, position, board])
-  
+
   // Auto drop piece
   useEffect(() => {
     let dropInterval
-    
+
     if (gameActive && !gameOver) {
       dropInterval = setInterval(() => {
         dropPiece()
       }, dropTime)
     }
-    
+
     return () => {
       clearInterval(dropInterval)
     }
   }, [gameActive, gameOver, dropPiece, dropTime])
-  
+
+  const saveGameScore = async () => {
+    // Nur speichern, wenn ein authentifizierter Nutzer vorhanden ist
+    if (!user) {
+      console.log('Guest game – Score wird nicht gespeichert.');
+      return;
+    }
+
+    try {
+      const currentUserId = user.id; // Da user existiert
+
+      // Eintrag in die game_scores-Tabelle
+      const { error } = await supabase
+          .from('game_scores')
+          .insert([{
+            user_id: currentUserId,
+            score: score,
+            lines_cleared: linesCleared,
+            lobby_id: null // falls kein Multiplayer-Zusammenhang
+          }]);
+      if (error) throw error;
+
+      // Hole aktuelle User-Daten (High Score und Total Games Played)
+      const { data: userData, error: userError } = await supabase
+          .from('users')
+          .select('high_score, total_games_played')
+          .eq('id', currentUserId)
+          .single();
+      if (userError) throw userError;
+
+      const newHighScore = score > (userData.high_score || 0) ? score : userData.high_score;
+      const newTotalGames = (userData.total_games_played || 0) + 1;
+
+      const { error: updateError } = await supabase
+          .from('users')
+          .update({
+            high_score: newHighScore,
+            total_games_played: newTotalGames
+          })
+          .eq('id', currentUserId);
+      if (updateError) throw updateError;
+
+    } catch (error) {
+      console.error('Error saving game score:', error.message);
+    }
+  };
+
+
+  // NEW: useEffect, um Scores zu speichern, wenn das Spiel vorbei ist
+  useEffect(() => {
+    if (gameOver) {
+      saveGameScore()
+    }
+  }, [gameOver])
+
   // Render the game board with current piece
   const renderBoard = () => {
     // Create a copy of the board
     const display = board.map(row => [...row])
-    
+
     // Add the current piece to the display
     if (currentPiece) {
       currentPiece.shape.forEach((row, y) => {
         row.forEach((value, x) => {
           if (value !== 0) {
-            display[y + position.y] && 
-            display[y + position.y][x + position.x] !== undefined && 
+            display[y + position.y] &&
+            display[y + position.y][x + position.x] !== undefined &&
             (display[y + position.y][x + position.x] = value)
           }
         })
       })
     }
-    
+
     return display
   }
-  
+
   return (
     <div className="tetris-container">
       <div className="tetris-header">
@@ -302,7 +357,7 @@ function TetrisGame({ onExit }) {
           {gameOver && <p className="game-over">Game Over!</p>}
         </div>
       </div>
-      
+
       <div className="tetris-board">
         {renderBoard().map((row, rowIndex) => (
           <div key={rowIndex} className="row">
@@ -316,7 +371,7 @@ function TetrisGame({ onExit }) {
           </div>
         ))}
       </div>
-      
+
       <div className="game-controls">
         {gameOver ? (
           <button className="button primary" onClick={resetGame}>
@@ -331,7 +386,7 @@ function TetrisGame({ onExit }) {
           Exit Game
         </button>
       </div>
-      
+
       <div className="controls-guide">
         <h3>Controls</h3>
         <p>Arrow Left/Right: Move</p>
@@ -347,4 +402,4 @@ TetrisGame.propTypes = {
   onExit: PropTypes.func.isRequired
 }
 
-export default TetrisGame 
+export default TetrisGame

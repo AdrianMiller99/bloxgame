@@ -5,6 +5,7 @@ import './App.css'
 import Login from './components/Login'
 import Game from './components/Game'
 import LobbyView from './components/LobbyView'
+import Profile from "./components/Profile.jsx";
 
 function Home() {
   const navigate = useNavigate();
@@ -78,6 +79,9 @@ function App() {
         <Route path="/login" element={<Login />} />
         <Route path="/game" element={<Game />} />
         <Route path="/lobby/:lobbyId" element={<LobbyView user={session?.user} />} />
+        <Route path="/profile" element={user ? <Profile user={user} /> : <Login />}
+        />
+
         {/* Add protected routes here */}
       </Routes>
     </Router>
