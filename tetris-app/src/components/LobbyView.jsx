@@ -60,7 +60,7 @@ function LobbyView({ user }) {
         body: JSON.stringify({ playerId: user?.id }),
       })
       
-      navigate('/game', { replace: true })
+      navigate('/game', { replace: true, state: { isGuest: true } })
     } catch (error) {
       console.error('Error leaving lobby:', error.message)
     }

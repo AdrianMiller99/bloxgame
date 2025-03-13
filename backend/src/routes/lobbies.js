@@ -150,7 +150,7 @@ router.post('/:id/join', async (req, res) => {
     // After joining, set the lobby to inactive
     const { error: updateError } = await supabase
       .from('lobbies')
-      .update({ is_active: false })
+      .update({ is_active: true })
       .eq('id', id)
 
     if (updateError) throw updateError
