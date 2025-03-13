@@ -210,13 +210,20 @@ function Game() {
                 <div className="lobby-container">
                     <div className="lobby-header">
                         <h2>Game Lobbies</h2>
-                        <button
-                            className="button primary"
-                            onClick={() => setIsCreateModalOpen(true)}
-                            disabled={isGuest}
-                        >
-                            Create Lobby
-                        </button>
+                        <div className={"create-lobby-wrapper"}>
+                            <button
+                                className="button primary"
+                                onClick={() => setIsCreateModalOpen(true)}
+                                disabled={isGuest}
+                            >
+                                Create Lobby
+                            </button>
+                            {isGuest && (
+                                <span className="tooltip">
+                                Als Gast kannst du keine Lobbies erstellen – logge dich ein, um deine eigene Lobby zu kreieren!
+                                </span>
+                            )}
+                        </div>
                     </div>
                     <div className="lobbies-list">
                         {loading ? (

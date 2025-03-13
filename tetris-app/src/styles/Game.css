@@ -84,4 +84,29 @@
 
 .button.danger:hover {
   background-color: #f44336;
-} 
+}
+
+.create-lobby-wrapper {
+  position: relative;
+  display: inline-block;
+}
+
+.create-lobby-wrapper .tooltip {
+  display: none;
+  position: absolute;
+  top: 110%;
+  left: 50%;
+  transform: translateX(-50%);
+  background-color: #333;
+  color: #fff;
+  padding: 4px 8px;
+  border-radius: 4px;
+  font-size: 0.8rem;
+  white-space: nowrap;
+  z-index: 10;
+  margin-top: 4px;
+}
+
+.create-lobby-wrapper:hover .tooltip {
+  display: block;
+}
