@@ -14,7 +14,6 @@ app.use(express.json())
 app.use('/api/lobbies', lobbiesRouter)
 app.use('/api/users', userRoutes) 
 
-
 // Basic health check endpoint
 app.get('/health', (req, res) => {
   res.json({ status: 'ok' })

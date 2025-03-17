@@ -3,9 +3,11 @@ import dotenv from 'dotenv'
 
 dotenv.config()
 
+console.log('Supabase URL:', process.env.SUPABASE_URL)
+console.log('Supabase Anon Key:', process.env.SUPABASE_ANON_KEY)
+console.log('Supabase Service Role Key:', process.env.SUPABASE_SERVICE_ROLE_KEY)
+
 const supabaseUrl = process.env.SUPABASE_URL
-// Use the service role key in the backend to bypass RLS.
-// Make sure to add SUPABASE_SERVICE_ROLE_KEY to your backend .env file.
 const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_ANON_KEY
 
 export const supabase = createClient(supabaseUrl, supabaseKey) 

@@ -22,7 +22,7 @@ function Home() {
     <div className="landing-page">
       <header className="hero">
         <h1>Block Duel</h1>
-        <p>Multiplayer PvP Tetris Game</p>
+        <p>Multiplayer Co-Op Tetris Game</p>
         <button className="cta-button" onClick={handlePlayNow}>Play Now</button>
       </header>
       <section className="blocks-container">

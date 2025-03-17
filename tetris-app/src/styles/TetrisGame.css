@@ -34,10 +34,25 @@
   font-weight: bold;
 }
 
+/* New game area layout */
+.tetris-game-area {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 1.5rem;
+}
+
 .tetris-board {
   border: 2px solid #333;
   background-color: #1a1a1a;
   display: inline-block;
+}
+
+.tetris-side-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  width: 180px;
 }
 
 .row {
@@ -55,27 +70,53 @@
 }
 
 .game-controls {
-  margin-top: 2rem;
   display: flex;
-  gap: 1rem;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.game-controls button {
+  width: 100%;
 }
 
 .controls-guide {
-  margin-top: 2rem;
   color: #aaa;
   background-color: #1a1a1a;
   padding: 1rem;
   border-radius: 8px;
-  text-align: center;
+  text-align: left;
 }
 
 .controls-guide h3 {
   margin-top: 0;
   font-size: 1.2rem;
   color: #ffffff;
+  text-align: center;
+  margin-bottom: 0.75rem;
 }
 
 .controls-guide p {
   margin: 0.5rem 0;
   font-size: 0.9rem;
+}
+
+/* Media query for smaller screens */
+@media (max-width: 600px) {
+  .tetris-game-area {
+    flex-direction: column;
+  }
+  
+  .tetris-side-panel {
+    width: 100%;
+    margin-top: 1rem;
+  }
+  
+  .game-controls {
+    flex-direction: row;
+    justify-content: center;
+  }
+  
+  .game-controls button {
+    width: auto;
+  }
 } 

@@ -246,12 +246,6 @@ router.delete('/:id', async (req, res) => {
       .delete()
       .eq('id', id);
 
-    // Option 2: Or just deactivate it (uncomment if you prefer this approach)
-    // const { error: deleteError } = await supabase
-    //   .from('lobbies')
-    //   .update({ is_active: false })
-    //   .eq('id', id);
-
     if (deleteError) throw deleteError;
 
     res.status(200).json({ message: 'Lobby successfully deleted' });

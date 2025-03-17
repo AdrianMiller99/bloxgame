@@ -243,17 +243,14 @@ function TetrisGame({ onExit }) {
         case 38: // Up arrow
           rotatePiece()
           break
-        case 32: // Space bar
-          hardDropPiece()
-          break
         default:
           break
       }
     }
     
-    document.addEventListener('keydown', handleKeyDown)
+    window.addEventListener('keydown', handleKeyDown)
     return () => {
-      document.removeEventListener('keydown', handleKeyDown)
+      window.removeEventListener('keydown', handleKeyDown)
     }
   }, [gameActive, gameOver, currentPiece, position, board])
   
@@ -303,41 +300,44 @@ function TetrisGame({ onExit }) {
         </div>
       </div>
       
-      <div className="tetris-board">
-        {renderBoard().map((row, rowIndex) => (
-          <div key={rowIndex} className="row">
-            {row.map((cell, cellIndex) => (
-              <div
-                key={cellIndex}
-                className={`cell ${cell !== 0 ? 'filled' : ''}`}
-                style={{ backgroundColor: cell !== 0 ? TETROMINOS[Object.keys(TETROMINOS)[cell - 1]].color : 'transparent' }}
-              />
-            ))}
+      <div className="tetris-game-area">
+        <div className="tetris-board">
+          {renderBoard().map((row, rowIndex) => (
+            <div key={rowIndex} className="row">
+              {row.map((cell, cellIndex) => (
+                <div
+                  key={cellIndex}
+                  className={`cell ${cell !== 0 ? 'filled' : ''}`}
+                  style={{ backgroundColor: cell !== 0 ? TETROMINOS[Object.keys(TETROMINOS)[cell - 1]].color : 'transparent' }}
+                />
+              ))}
+            </div>
+          ))}
+        </div>
+
+        <div className="tetris-side-panel">
+          <div className="game-controls">
+            {gameOver ? (
+              <button className="button primary" onClick={resetGame}>
+                Play Again
+              </button>
+            ) : (
+              <button className="button secondary" onClick={() => setGameActive(!gameActive)}>
+                {gameActive ? 'Pause' : 'Resume'}
+              </button>
+            )}
+            <button className="button secondary" onClick={onExit}>
+              Exit Game
+            </button>
           </div>
-        ))}
-      </div>
-      
-      <div className="game-controls">
-        {gameOver ? (
-          <button className="button primary" onClick={resetGame}>
-            Play Again
-          </button>
-        ) : (
-          <button className="button secondary" onClick={() => setGameActive(!gameActive)}>
-            {gameActive ? 'Pause' : 'Resume'}
-          </button>
-        )}
-        <button className="button secondary" onClick={onExit}>
-          Exit Game
-        </button>
-      </div>
-      
-      <div className="controls-guide">
-        <h3>Controls</h3>
-        <p>Arrow Left/Right: Move</p>
-        <p>Arrow Up: Rotate</p>
-        <p>Arrow Down: Speed Up</p>
-        <p>Space: Hard Drop</p>
+          
+          <div className="controls-guide">
+            <h3>Controls</h3>
+            <p>Arrow Left/Right: Move</p>
+            <p>Arrow Up: Rotate</p>
+            <p>Arrow Down: Speed Up</p>
+          </div>
+        </div>
       </div>
     </div>
   )

@@ -3,6 +3,9 @@ import { supabase } from '../lib/supabase'
 import { useNavigate } from 'react-router-dom'
 import { useEffect } from 'react'
 
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001'
+
+
 function Login() {
   const navigate = useNavigate();
 
@@ -17,8 +20,19 @@ function Login() {
     // Listen for auth changes
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
+    } = supabase.auth.onAuthStateChange(async (_event, session) => {
       if (session) {
+        // Create user record in Express backend when user is authenticated
+        try {
+          const { user } = session
+          if (user) {
+            // Use email as username or a fallback if no email
+            const username = user.email?.split('@')[0] || `user_${user.id.substring(0, 8)}`
+            await createUserRecord(user.id, username)
+          }
+        } catch (error) {
+          console.error('Error creating user record during auth change:', error)
+        }
         navigate('/game')
       }
     })

@@ -13,7 +13,7 @@ function Game() {
     const navigate = useNavigate()
     const location = useLocation()
     const [user, setUser] = useState(null)
-    const isGuest = location.state?.isGuest
+    const [isGuest, setIsGuest] = useState(location.state?.isGuest || false)
     const [guestId, setGuestId] = useState(() => localStorage.getItem('guestId') || null)
     const [isCreateModalOpen, setIsCreateModalOpen] = useState(false)
     const [lobbies, setLobbies] = useState([])
@@ -26,6 +26,7 @@ function Game() {
                 navigate('/login')
             } else if (user) {
                 setUser(user)
+                setIsGuest(false)
 
                 // Ensure user record exists
                 fetch(`${API_URL}/api/users`, {
