@@ -80,7 +80,7 @@ function App() {
         <Route path="/login" element={<Login />} />
         <Route path="/game" element={<Game />} />
         <Route path="/lobby/:lobbyId" element={<LobbyView user={session?.user} />} />
-        <Route path="/score" element={<Score />} /> {/* New Route */}
+        <Route path="/scores" element={<Score user={session?.user} />} />
         {/* Add protected routes here */}
       </Routes>
     </Router>

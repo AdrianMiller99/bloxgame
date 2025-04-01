@@ -208,7 +208,7 @@ function Game() {
     return (
         <div>
             <Header user={user}/>
-            <main className="game-content">
+            <main className="main-content-centered">
                 <div className="lobby-container">
                     <div className="lobby-header">
                         <h2>Game Lobbies</h2>

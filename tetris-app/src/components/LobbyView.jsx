@@ -77,7 +77,7 @@ function LobbyView({ user }) {
   return (
     <div>
       <Header user={user} />
-      <main className="game-content">
+      <main className="main-content-centered">
         <div className="lobby-view-container">
           {loading ? (
             <p className="loading-message">Loading lobby details...</p>

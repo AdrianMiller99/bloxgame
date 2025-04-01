@@ -1,12 +1,3 @@
-.game-content {
-  padding-top: 64px; /* Same as header height */
-  height: calc(100vh - 64px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #ffffff;
-}
-
 .lobby-container {
   width: 100%;
   max-width: 800px;

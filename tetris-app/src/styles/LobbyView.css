@@ -1,6 +1,7 @@
 .lobby-view-container {
   width: 100%;
   max-width: 800px;
+  padding: 2rem;
 }
 
 .lobby-view-header {
@@ -19,7 +20,9 @@
   background-color: #1a1a1a;
   border-radius: 12px;
   padding: 1.5rem;
+
 }
+
 
 .players-list {
   padding-top: 1rem;

@@ -54,16 +54,16 @@ function Header({ user }) {
         
         {isMenuOpen && (
           <div ref={menuRef} className="dropdown-menu">
-            <Link to="/score" onClick={() => setIsMenuOpen(false)}>
+            <Link to="/scores" onClick={() => setIsMenuOpen(false)}>
               High Scores
-            </Link> {<Score />}
+            </Link>
             <Link to="/profile" onClick={() => setIsMenuOpen(false)}>
               Profile
             </Link>
             <Link to="/settings" onClick={() => setIsMenuOpen(false)}>
               Settings
             </Link>
-            <Link to="/" onClick={handleLogout => setIsMenuOpen(false)}>
+            <Link to="/" onClick={handleLogout}>
               Logout
             </Link>
           </div>
