@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react'
 import PropTypes from 'prop-types'
 import '../styles/TetrisGame.css'
 import '../styles/layout.css'
+import {supabase} from "../lib/supabase.js";
 
 // Tetris piece shapes
 const TETROMINOS = {
@@ -75,7 +76,7 @@ const randomTetromino = () => {
   return TETROMINOS[randShape]
 }
 
-function TetrisGame({ onExit }) {
+function TetrisGame({ onExit, user, lobbyId }) {
   const [board, setBoard] = useState(createBoard())
   const [currentPiece, setCurrentPiece] = useState(null)
   const [position, setPosition] = useState({ x: 0, y: 0 })
@@ -83,6 +84,7 @@ function TetrisGame({ onExit }) {
   const [score, setScore] = useState(0)
   const [dropTime, setDropTime] = useState(1000)
   const [gameActive, setGameActive] = useState(true)
+  const [clearedLines, setClearedLines] = useState(0)
   
   // Initialize game
   useEffect(() => {
@@ -208,7 +210,7 @@ function TetrisGame({ onExit }) {
       // Update score
       const pointsScored = completedRows.length * 100
       setScore(prevScore => prevScore + pointsScored)
-      
+      setClearedLines(prevLines => prevLines + completedRows.length)
       setBoard(updatedBoard)
     } else {
       setBoard(newBoard)
@@ -223,6 +225,27 @@ function TetrisGame({ onExit }) {
     if (checkCollision(newPiece, { x: 4, y: 0 }, newBoard)) {
       setGameOver(true)
       setGameActive(false)
+      saveScore()
+    }
+  }
+
+  // Save score to the database
+  const saveScore = async () => {
+    if (user) {
+      const { error } = await supabase
+          .from('game_scores')
+          .insert([
+            {
+              score: score,
+              user1_id: user.id,
+              user2_id: user.id, //  temporary the same as user 1
+              lines_cleared: clearedLines, // Add the actual lines cleared if available
+              lobby_id: lobbyId
+            }
+          ])
+      if (error) {
+        console.error('Error saving score:', error)
+      }
     }
   }
   
@@ -345,7 +368,9 @@ function TetrisGame({ onExit }) {
 }
 
 TetrisGame.propTypes = {
-  onExit: PropTypes.func.isRequired
+  onExit: PropTypes.func.isRequired,
+  user: PropTypes.object.isRequired,
+  lobbyId: PropTypes.string
 }
 
 export default TetrisGame 

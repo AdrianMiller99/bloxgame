@@ -81,9 +81,8 @@ h6 {
 }
 
 p {
-    font-size: 0.75rem;
+    font-size: 0.8rem;
     color: #ececec;
-    margin-bottom: 2rem;
     font-weight: 100;
 }
 
@@ -123,6 +122,23 @@ input:focus {
 
 .button:focus {
     outline: none;
+}
+
+.button.tab {
+    font-size: 1rem;
+    padding: 0.8rem 1.5rem;
+    background-color: transparent;
+    border: 1px solid #333;
+    color: #ffffff;
+}
+
+.button.tab:hover {
+    background-color: #333;
+}
+
+.button.tab.active {
+    background-color: #646cff;
+    color: #ffffff;
 }
 
 .button.primary {

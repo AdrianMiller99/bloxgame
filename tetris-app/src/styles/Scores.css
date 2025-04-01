@@ -4,46 +4,35 @@
     padding: 2rem;
 }
 
+.personal-highscore {
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    margin-bottom: 2rem;
+    text-align: center;
+}
+
 .tabs {
     display: flex;
     gap: 1rem;
     margin-bottom: 1rem;
 }
 
-.tab {
-    padding: 0.5rem 1rem;
-    border: 1px solid #333;
-    background-color: #1a1a1a;
-    color: #fff;
-    cursor: pointer;
-    transition: background-color 0.2s;
-}
-
-.tab.active {
-    background-color: #646cff;
-}
-
-.tab:hover {
-    background-color: #333;
-}
-
 .score-table {
-    width: 100%;
-    border-collapse: collapse;
-}
-
-.score-table h5 {
+    background-color: #1a1a1a;
+    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
     padding: 1rem;
 }
 
-.score-table th,
-.score-table td {
-    border: 1px solid #333;
-    padding: 0.5rem;
-    text-align: left;
+.score-table th {
+    padding: 0 0.5rem 1.5rem;
+    text-align: start;
 }
 
-.score-table th {
-    background-color: #1a1a1a;
-    color: #fff;
+.score-table td {
+    padding: 0.5rem;
+    text-align: start;
 }

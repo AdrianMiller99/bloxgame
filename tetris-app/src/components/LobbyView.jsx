@@ -71,7 +71,7 @@ function LobbyView({ user }) {
   }
   
   if (gameStarted) {
-    return <TetrisGame onExit={() => setGameStarted(false)} />
+    return <TetrisGame onExit={() => setGameStarted(false)} user= {user} lobbyId = {lobbyId} />
   }
   
   return (
