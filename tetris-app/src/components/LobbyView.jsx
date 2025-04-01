@@ -75,7 +75,7 @@ function LobbyView({ user }) {
   }
   
   return (
-    <div className="game-container">
+    <div>
       <Header user={user} />
       <main className="game-content">
         <div className="lobby-view-container">
@@ -96,17 +96,17 @@ function LobbyView({ user }) {
               </div>
               
               <div className="players-container">
-                <h3>Players</h3>
+                <h4>Players</h4>
                 <div className="players-list">
                   {players.length === 0 ? (
                     <p className="no-players">No other players have joined yet.</p>
                   ) : (
                     players.map(player => (
                       <div key={player.id} className="player-item">
-                        <span className="player-name">
+                        <h5>
                           {player.username || 'Anonymous Player'}
                           {lobby?.host_id === player.id && <span className="host-indicator"> (Host)</span>}
-                        </span>
+                        </h5>
                       </div>
                     ))
                   )}

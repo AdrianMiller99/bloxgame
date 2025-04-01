@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import PropTypes from 'prop-types'
 import '../styles/TetrisGame.css'
+import '../styles/layout.css'
 
 // Tetris piece shapes
 const TETROMINOS = {
@@ -293,10 +294,10 @@ function TetrisGame({ onExit }) {
   return (
     <div className="tetris-container">
       <div className="tetris-header">
-        <h2>Tetris</h2>
+        <h1>Tetris</h1>
         <div className="game-info">
-          <p>Score: {score}</p>
-          {gameOver && <p className="game-over">Game Over!</p>}
+          <h5>Score: {score}</h5>
+          {gameOver && <h5 className="game-over">Game Over!</h5>}
         </div>
       </div>
       
@@ -333,9 +334,9 @@ function TetrisGame({ onExit }) {
           
           <div className="controls-guide">
             <h3>Controls</h3>
-            <p>Arrow Left/Right: Move</p>
-            <p>Arrow Up: Rotate</p>
-            <p>Arrow Down: Speed Up</p>
+            <h6>Arrow Left/Right: Move</h6>
+            <h6>Arrow Up: Rotate</h6>
+            <h6>Arrow Down: Speed Up</h6>
           </div>
         </div>
       </div>

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import PropTypes from 'prop-types'
 import Modal from './Modal'
 import '../styles/CreateLobbyModal.css'
+import '../styles/layout.css'
 
 function CreateLobbyModal({ isOpen, onClose, onSubmit }) {
   const [lobbyName, setLobbyName] = useState('')
@@ -18,7 +19,7 @@ function CreateLobbyModal({ isOpen, onClose, onSubmit }) {
   return (
     <Modal isOpen={isOpen} onClose={onClose}>
       <form onSubmit={handleSubmit} className="create-lobby-form">
-        <h2>Create New Lobby</h2>
+        <h3>Create New Lobby</h3>
         <div className="form-group">
           <label htmlFor="lobbyName">Lobby Name</label>
           <input

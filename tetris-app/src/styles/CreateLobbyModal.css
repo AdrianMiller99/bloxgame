@@ -4,34 +4,10 @@
   gap: 1.5rem;
 }
 
-.create-lobby-form h2 {
-  color: #ffffff;
-  margin: 0 0 1rem 0;
-}
-
 .form-group {
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
-}
-
-.form-group label {
-  color: #ffffff;
-  font-size: 0.9rem;
-}
-
-.form-group input {
-  padding: 0.8rem;
-  border-radius: 6px;
-  border: 1px solid #333;
-  background-color: #242424;
-  color: #ffffff;
-  font-size: 1rem;
-}
-
-.form-group input:focus {
-  outline: none;
-  border-color: #646cff;
 }
 
 .form-actions {
@@ -40,36 +16,3 @@
   gap: 1rem;
   margin-top: 1rem;
 }
-
-.button {
-  padding: 0.8rem 1.5rem;
-  border-radius: 6px;
-  border: none;
-  font-size: 1rem;
-  cursor: pointer;
-  transition: all 0.2s;
-}
-
-.button:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.button.primary {
-  background-color: #646cff;
-  color: #ffffff;
-}
-
-.button.primary:hover:not(:disabled) {
-  background-color: #747bff;
-}
-
-.button.secondary {
-  background-color: transparent;
-  border: 1px solid #333;
-  color: #ffffff;
-}
-
-.button.secondary:hover {
-  background-color: #333;
-} 

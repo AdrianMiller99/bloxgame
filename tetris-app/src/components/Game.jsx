@@ -4,6 +4,7 @@ import Header from './Header'
 import CreateLobbyModal from './CreateLobbyModal'
 import {supabase} from '../lib/supabase'
 import '../styles/Game.css'
+import '../styles/layout.css'
 import {v4 as uuidv4} from 'uuid'
 
 
@@ -205,7 +206,7 @@ function Game() {
     }
 
     return (
-        <div className="game-container">
+        <div>
             <Header user={user}/>
             <main className="game-content">
                 <div className="lobby-container">
@@ -234,13 +235,13 @@ function Game() {
                         ) : (
                             lobbies.map(lobby => (
                                 <div key={lobby.id} className="lobby-item">
-                  <span className="lobby-name">
+                  <h4 className="lobby-name">
                     {lobby.name}
                       {lobby.password && <span className="password-indicator">🔒</span>}
-                  </span>
+                  </h4>
                                     <div className="lobby-buttons">
                                         <button
-                                            className="button secondary"
+                                            className="button tertiary"
                                             onClick={() => handleJoinLobby(lobby.id, !!lobby.password)}
                                         >
                                             Join

@@ -1,4 +1,4 @@
-.game-header {
+.header {
   position: fixed;
   top: 0;
   left: 0;
@@ -13,29 +13,35 @@
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
 }
 
-.game-header h1 {
-  font-size: 1.5rem;
-  color: #ffffff;
-  margin: 0;
+.headerTitle {
+  transition: color 0.2s;
+  text-decoration: none;
 }
 
-.profile-container {
+.headerTitle:hover {
+  color: #646cff;
+}
+
+.avatar-container {
   position: relative;
 }
 
-.profile-button {
+.avatar-button {
   background: none;
-  border: none;
   padding: 0;
-  cursor: pointer;
-  transition: transform 0.2s;
 }
 
-.profile-button:hover {
+.avatar-button:focus {
+  outline: none;
+  border: none;
+  background-color: transparent;
+}
+
+.avatar-button:hover {
   transform: scale(1.05);
 }
 
-.profile-menu {
+.dropdown-menu {
   position: absolute;
   top: calc(100% + 8px);
   right: 0;
@@ -47,7 +53,7 @@
   animation: slideDown 0.2s ease-out;
 }
 
-.profile-menu a {
+.dropdown-menu a {
   display: block;
   padding: 0.5rem 1rem;
   color: #ffffff;
@@ -55,7 +61,7 @@
   transition: background-color 0.2s;
 }
 
-.profile-menu a:hover {
+.dropdown-menu a:hover {
   background-color: #333;
 }
 
@@ -69,32 +75,3 @@
     transform: translateY(0);
   }
 }
-
-.header-title {
-  text-decoration: none;
-}
-
-.header-title h1 {
-  color: #ffffff;
-  transition: color 0.2s;
-}
-
-.header-title:hover h1 {
-  color: #646cff;
-}
-
-.logout-button {
-  width: 100%;
-  text-align: left;
-  padding: 0.5rem 1rem;
-  background: none;
-  border: none;
-  color: #ffffff;
-  font-size: 1rem;
-  cursor: pointer;
-  transition: background-color 0.2s;
-}
-
-.logout-button:hover {
-  background-color: #333;
-} 

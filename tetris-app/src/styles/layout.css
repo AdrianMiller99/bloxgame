@@ -1,0 +1,148 @@
+/* Allgemeine Stile für die gesamte Webanwendung */
+
+#root {
+    width: 100vw;
+    height: 100vh;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background-color: #242424;
+    color: #ececec;
+}
+
+.headerTitle {
+    color: #ececec;
+    font-size: 1.5rem;
+    margin: 0;
+}
+
+h1 {
+    margin: 0;
+    font-size: 4rem;
+    color: #ececec;
+}
+
+h2 {
+    margin: 0;
+    font-size: 2rem;
+    color: #ececec;
+}
+
+h3 {
+    margin: 0;
+    font-size: 1.5rem;
+    color: #ececec;
+}
+
+h4 {
+    font-size: 1.25rem;
+    margin: 0;
+    color: #ececec;
+    font-weight: 100;
+}
+
+h5 {
+    font-size: 1rem;
+    margin: 0;
+    color: #ececec;
+    font-weight: 100;
+}
+
+h6 {
+    font-size: 0.75rem;
+    margin: 0;
+    color: #ececec;
+    font-weight: 100;
+}
+
+p {
+    font-size: 0.5rem;
+    color: #ececec;
+    margin-bottom: 2rem;
+}
+
+label {
+    font-size: 1rem;
+    color: #ececec;
+}
+
+input  {
+    padding: 0.8rem;
+    font-size: 1rem;
+    color: #ececec;
+    border-radius: 6px;
+    border: 1px solid #333;
+    background-color: #242424;
+}
+
+input:focus {
+    outline: none;
+    border-color: #646cff;
+}
+
+.container {
+}
+
+.button {
+    border-radius: 6px;
+    border: none;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.button:focus {
+    outline: none;
+}
+
+.button.primary {
+    font-size: 1rem;
+    padding: 0.8rem 1.5rem;
+    background-color: #646cff;
+    color: #ffffff;
+}
+
+.button.primary:hover:not(:disabled) {
+    background-color: #747bff;
+}
+
+.button.secondary {
+    font-size: 1rem;
+    padding: 0.8rem 1.5rem;
+    background-color: transparent;
+    border: 1px solid #333;
+    color: #ffffff;
+}
+
+.button.secondary:hover {
+    background-color: #333;
+}
+
+.button.tertiary {
+    font-size: 0.9rem;
+    padding: 0.5rem 1rem;
+    background-color: transparent;
+    border: 1px solid #333;
+    color: #ffffff;
+}
+
+.button.tertiary:hover {
+    background-color: #333;
+}
+
+.button.danger {
+    background-color: #e53935;
+    color: #ffffff;
+}
+
+.button.danger:hover {
+    background-color: #f44336;
+}

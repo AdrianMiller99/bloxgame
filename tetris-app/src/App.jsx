@@ -2,9 +2,11 @@ import { BrowserRouter as Router, Routes, Route, useNavigate } from 'react-route
 import { useEffect, useState } from 'react'
 import { supabase } from './lib/supabase'
 import './App.css'
+import './styles/layout.css'
 import Login from './components/Login'
 import Game from './components/Game'
 import LobbyView from './components/LobbyView'
+import Score from "./components/Scores.jsx";
 
 function Home() {
   const navigate = useNavigate();
@@ -22,7 +24,7 @@ function Home() {
     <div className="landing-page">
       <header className="hero">
         <h1>Block Duel</h1>
-        <p>Multiplayer Co-Op Tetris Game</p>
+        <h3>Multiplayer Co-Op Tetris Game</h3>
         <button className="cta-button" onClick={handlePlayNow}>Play Now</button>
       </header>
       <section className="blocks-container">
@@ -78,6 +80,7 @@ function App() {
         <Route path="/login" element={<Login />} />
         <Route path="/game" element={<Game />} />
         <Route path="/lobby/:lobbyId" element={<LobbyView user={session?.user} />} />
+        <Route path="/score" element={<Score />} /> {/* New Route */}
         {/* Add protected routes here */}
       </Routes>
     </Router>

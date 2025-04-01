@@ -3,7 +3,9 @@ import { Link, useNavigate } from 'react-router-dom'
 import Avatar from './Avatar'
 import { supabase } from '../lib/supabase'
 import '../styles/Header.css'
+import '../styles/layout.css'
 import PropTypes from 'prop-types'
+import Score from "./Scores.jsx";
 
 function Header({ user }) {
   const [isMenuOpen, setIsMenuOpen] = useState(false)
@@ -37,30 +39,33 @@ function Header({ user }) {
   }
 
   return (
-    <header className="game-header">
-      <Link to="/" className="header-title">
-        <h1>Block Duel</h1>
+    <header className="header">
+      <Link to="/">
+        <h1 className={"headerTitle"}>Block Duel</h1>
       </Link>
-      <div className="profile-container">
+      <div className="avatar-container">
         <button 
           ref={buttonRef}
-          className="profile-button" 
+          className="avatar-button"
           onClick={() => setIsMenuOpen(!isMenuOpen)}
         >
           <Avatar src={user?.user_metadata?.avatar_url} />
         </button>
         
         {isMenuOpen && (
-          <div ref={menuRef} className="profile-menu">
+          <div ref={menuRef} className="dropdown-menu">
+            <Link to="/score" onClick={() => setIsMenuOpen(false)}>
+              High Scores
+            </Link> {<Score />}
             <Link to="/profile" onClick={() => setIsMenuOpen(false)}>
               Profile
             </Link>
             <Link to="/settings" onClick={() => setIsMenuOpen(false)}>
               Settings
             </Link>
-            <button className="logout-button" onClick={handleLogout}>
+            <Link to="/" onClick={handleLogout => setIsMenuOpen(false)}>
               Logout
-            </button>
+            </Link>
           </div>
         )}
       </div>
