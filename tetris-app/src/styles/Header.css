@@ -28,6 +28,7 @@
 
 .avatar-button {
   background: none;
+  border: none;
   padding: 0;
 }
 
@@ -38,6 +39,7 @@
 }
 
 .avatar-button:hover {
+  background-color: transparent;
   transform: scale(1.05);
 }
 
