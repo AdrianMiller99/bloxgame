@@ -56,8 +56,13 @@ function App() {
   const [session, setSession] = useState(null)
 
   useEffect(() => {
+    // Log Supabase configuration
+    console.log('Supabase URL:', import.meta.env.VITE_SUPABASE_URL)
+    console.log('Current origin:', window.location.origin)
+    
     // Get initial session
     supabase.auth.getSession().then(({ data: { session } }) => {
+      console.log('Initial session:', session)
       setSession(session)
     })
 
@@ -65,6 +70,7 @@ function App() {
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, session) => {
+      console.log('Auth state changed:', _event, session)
       setSession(session)
     })
 

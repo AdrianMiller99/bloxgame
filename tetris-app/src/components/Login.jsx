@@ -40,7 +40,7 @@ function Login() {
     return () => subscription.unsubscribe()
   }, [navigate])
 
-  const handleGoogleLogin = async () => {
+  /* const handleGoogleLogin = async () => {
     try {
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
@@ -53,18 +53,53 @@ function Login() {
     } catch (error) {
       console.error('Error:', error.message)
     }
+  } */
+
+  const handleGoogleLogin = async () => {
+    try {
+      console.log('Starting Google login...')
+      console.log('Current origin:', window.location.origin)
+      const { data, error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo: `${window.location.origin}/game`,
+          queryParams: {
+            access_type: 'offline',
+            prompt: 'consent',
+          },
+        }
+      })
+      
+      if (error) {
+        console.error('OAuth error:', error)
+        throw error
+      }
+      console.log('OAuth response:', data)
+    } catch (error) {
+      console.error('Error:', error.message)
+    }
   }
 
   const handleGithubLogin = async () => {
     try {
-      const { error } = await supabase.auth.signInWithOAuth({
+      console.log('Starting GitHub login...')
+      console.log('Current origin:', window.location.origin)
+      const { data, error } = await supabase.auth.signInWithOAuth({
         provider: 'github',
         options: {
-          redirectTo: `${window.location.origin}/game`
+          redirectTo: `${window.location.origin}/game`,
+          queryParams: {
+            // Add any additional GitHub OAuth parameters if needed
+          },
+          skipBrowserRedirect: false,
         }
       })
       
-      if (error) throw error
+      if (error) {
+        console.error('OAuth error:', error)
+        throw error
+      }
+      console.log('OAuth response:', data)
     } catch (error) {
       console.error('Error:', error.message)
     }
