@@ -76,10 +76,6 @@ function TetrisBoard({ gameId, playerId, isPlayer1 }) {
                 throw new Error(`Failed to move piece: ${responseText}`)
               }
             }
-            
-            const data = JSON.parse(responseText)
-            console.log('Move successful:', data)
-            // The real-time subscription will handle updating the game state
           } catch (error) {
             console.error('Error moving piece:', error)
           }
@@ -116,12 +112,44 @@ function TetrisBoard({ gameId, playerId, isPlayer1 }) {
                 throw new Error(`Failed to rotate piece: ${responseText}`)
               }
             }
-            
-            const data = JSON.parse(responseText)
-            console.log('Rotate successful:', data)
-            // The real-time subscription will handle updating the game state
           } catch (error) {
             console.error('Error rotating piece:', error)
+          }
+        }
+        break
+      case ' ':
+        if (!isPlayer1) {
+          // Only player 2 can hard drop
+          try {
+            console.log('Sending hard drop request:', {
+              gameId,
+              playerId
+            })
+            
+            const response = await fetch(`${import.meta.env.VITE_API_URL}/api/games/${gameId}/hard-drop`, {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+              },
+              body: JSON.stringify({
+                playerId
+              }),
+            })
+            
+            const responseText = await response.text()
+            console.log('Hard drop response:', responseText)
+            
+            if (!response.ok) {
+              try {
+                const errorData = JSON.parse(responseText)
+                throw new Error(errorData.error || 'Failed to hard drop piece')
+              } catch (parseError) {
+                console.error('Error parsing error response:', parseError)
+                throw new Error(`Failed to hard drop piece: ${responseText}`)
+              }
+            }
+          } catch (error) {
+            console.error('Error hard dropping piece:', error)
           }
         }
         break

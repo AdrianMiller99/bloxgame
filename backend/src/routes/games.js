@@ -10,7 +10,7 @@ router.get('/:id', async (req, res) => {
     const { id } = req.params
     console.log('Fetching game:', id)
 
-    const { data: game, error } = await supabase
+    const { data: gameData, error } = await supabase
       .from('games')
       .select('*')
       .eq('id', id)
@@ -21,13 +21,33 @@ router.get('/:id', async (req, res) => {
       return res.status(500).json({ error: error.message })
     }
 
-    if (!game) {
+    if (!gameData) {
       console.log('Game not found:', id)
       return res.status(404).json({ error: 'Game not found' })
     }
 
-    console.log('Game found:', game)
-    res.json(game)
+    // Create game object in memory if it doesn't exist
+    if (!gameService.games.has(id)) {
+      const game = {
+        id: gameData.id,
+        status: gameData.status,
+        board: gameData.board,
+        currentPiece: gameData.current_piece,
+        nextPiece: gameData.next_piece,
+        score: gameData.score,
+        player1Id: gameData.player1_id,
+        player2Id: gameData.player2_id,
+        currentPlayerId: gameData.current_player_id,
+        fallSpeed: 1000
+      }
+      gameService.games.set(id, game)
+      if (game.status === 'playing') {
+        gameService.startFallInterval(id)
+      }
+    }
+
+    console.log('Game found:', gameData)
+    res.json(gameData)
   } catch (error) {
     console.error('Error in GET /games/:id:', error)
     res.status(500).json({ error: error.message })
@@ -130,6 +150,37 @@ router.post('/from-lobby', async (req, res) => {
   }
 })
 
+// Helper function to broadcast game updates
+async function broadcastGameUpdate(gameId, game) {
+  try {
+    const { error } = await supabase
+      .channel(`game_${gameId}`)
+      .send({
+        type: 'broadcast',
+        event: 'game_update',
+        payload: {
+          id: game.id,
+          status: game.status,
+          current_piece: game.currentPiece,
+          next_piece: game.nextPiece,
+          board: game.board,
+          score: game.score,
+          player1_id: game.player1Id,
+          player2_id: game.player2Id,
+          current_player_id: game.currentPlayerId
+        }
+      })
+
+    if (error) {
+      console.error('Error broadcasting game update:', error)
+    } else {
+      console.log('Game update broadcasted successfully')
+    }
+  } catch (error) {
+    console.error('Error in broadcastGameUpdate:', error)
+  }
+}
+
 // Move piece
 router.post('/:id/move', async (req, res) => {
   try {
@@ -171,7 +222,8 @@ router.post('/:id/move', async (req, res) => {
       score: gameData.score,
       player1Id: gameData.player1_id,
       player2Id: gameData.player2_id,
-      currentPlayerId: gameData.current_player_id
+      currentPlayerId: gameData.current_player_id,
+      fallSpeed: 1000 // Default fall speed in memory
     }
     
     // Store in memory for movePiece to use
@@ -179,7 +231,7 @@ router.post('/:id/move', async (req, res) => {
     
     try {
       // Apply move
-      const updatedGame = gameService.movePiece(id, playerId, direction)
+      const updatedGame = await gameService.movePiece(id, playerId, direction)
       
       console.log('Updated game state:', updatedGame)
       
@@ -191,7 +243,8 @@ router.post('/:id/move', async (req, res) => {
           next_piece: updatedGame.nextPiece,
           board: updatedGame.board,
           score: updatedGame.score,
-          current_player_id: updatedGame.currentPlayerId
+          current_player_id: updatedGame.currentPlayerId,
+          status: updatedGame.status
         })
         .eq('id', id)
         .select()
@@ -205,19 +258,7 @@ router.post('/:id/move', async (req, res) => {
       console.log('Game updated in database:', data)
       
       // Broadcast the update
-      const { error: broadcastError } = await supabase
-        .channel(`game_${id}`)
-        .send({
-          type: 'broadcast',
-          event: 'game_update',
-          payload: data
-        })
-      
-      if (broadcastError) {
-        console.error('Error broadcasting update:', broadcastError)
-      } else {
-        console.log('Update broadcasted successfully')
-      }
+      await broadcastGameUpdate(id, updatedGame)
       
       res.json(data)
     } catch (moveError) {
@@ -256,14 +297,15 @@ router.post('/:id/rotate', async (req, res) => {
       score: gameData.score,
       player1Id: gameData.player1_id,
       player2Id: gameData.player2_id,
-      currentPlayerId: gameData.current_player_id
+      currentPlayerId: gameData.current_player_id,
+      fallSpeed: 1000 // Default fall speed
     }
     
     // Store in memory for rotatePiece to use
     gameService.games.set(id, game)
     
     // Apply rotation
-    const updatedGame = gameService.rotatePiece(id, playerId)
+    const updatedGame = await gameService.rotatePiece(id, playerId)
     
     // Update game in database
     const { data, error } = await supabase
@@ -272,6 +314,7 @@ router.post('/:id/rotate', async (req, res) => {
         current_piece: updatedGame.currentPiece,
         board: updatedGame.board,
         score: updatedGame.score,
+        status: updatedGame.status,
         current_player_id: updatedGame.currentPlayerId
       })
       .eq('id', id)
@@ -281,23 +324,96 @@ router.post('/:id/rotate', async (req, res) => {
     if (error) throw error
     
     // Broadcast the update
-    const { error: broadcastError } = await supabase
-      .channel(`game_${id}`)
-      .send({
-        type: 'broadcast',
-        event: 'game_update',
-        payload: data
-      })
-    
-    if (broadcastError) {
-      console.error('Error broadcasting update:', broadcastError)
-    } else {
-      console.log('Update broadcasted successfully')
-    }
+    await broadcastGameUpdate(id, updatedGame)
     
     res.json(data)
   } catch (error) {
     console.error('Error in rotate endpoint:', error)
+    res.status(500).json({ error: error.message })
+  }
+})
+
+// Hard drop piece
+router.post('/:id/hard-drop', async (req, res) => {
+  try {
+    const { id } = req.params
+    const { playerId } = req.body
+    
+    console.log('Hard drop request:', { id, playerId })
+    
+    if (!playerId) {
+      console.error('Missing player ID')
+      return res.status(400).json({ error: 'Player ID is required' })
+    }
+    
+    // Fetch current game state from database
+    const { data: gameData, error: fetchError } = await supabase
+      .from('games')
+      .select('*')
+      .eq('id', id)
+      .single()
+    
+    if (fetchError) {
+      console.error('Error fetching game:', fetchError)
+      return res.status(500).json({ error: fetchError.message })
+    }
+    if (!gameData) {
+      console.error('Game not found:', id)
+      return res.status(404).json({ error: 'Game not found' })
+    }
+    
+    // Create game object in memory
+    const game = {
+      id: gameData.id,
+      status: gameData.status,
+      board: gameData.board,
+      currentPiece: gameData.current_piece,
+      nextPiece: gameData.next_piece,
+      score: gameData.score,
+      player1Id: gameData.player1_id,
+      player2Id: gameData.player2_id,
+      currentPlayerId: gameData.current_player_id,
+      fallSpeed: 1000 // Default fall speed
+    }
+    
+    // Store in memory for hardDrop to use
+    gameService.games.set(id, game)
+    
+    try {
+      // Apply hard drop
+      const updatedGame = await gameService.hardDrop(id, playerId)
+      
+      console.log('Updated game state after hard drop:', updatedGame)
+      
+      // Update game in database
+      const { data, error } = await supabase
+        .from('games')
+        .update({
+          current_piece: updatedGame.currentPiece,
+          next_piece: updatedGame.nextPiece,
+          board: updatedGame.board,
+          score: updatedGame.score,
+          status: updatedGame.status
+        })
+        .eq('id', id)
+        .select()
+        .single()
+      
+      if (error) {
+        console.error('Error updating game:', error)
+        return res.status(500).json({ error: error.message })
+      }
+      
+      // Broadcast the update
+      await broadcastGameUpdate(id, updatedGame)
+      
+      res.json(data)
+    } catch (dropError) {
+      console.error('Error hard dropping piece:', dropError)
+      return res.status(400).json({ error: dropError.message })
+    }
+  } catch (error) {
+    console.error('Error in hard drop endpoint:', error)
     res.status(500).json({ error: error.message })
   }
 })
