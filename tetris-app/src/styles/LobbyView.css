@@ -70,4 +70,61 @@
   text-align: center;
   color: #ffffff;
   font-size: 1.2rem;
+}
+
+.lobby-view {
+  padding: 2rem;
+  max-width: 800px;
+  margin: 0 auto;
+}
+
+.lobby-info {
+  background-color: #1a1a1a;
+  padding: 1.5rem;
+  border-radius: 8px;
+  margin-bottom: 2rem;
+}
+
+.lobby-info h2 {
+  color: #ffffff;
+  margin: 0 0 1rem 0;
+}
+
+.players {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.player {
+  color: #ffffff;
+  padding: 0.5rem;
+  background-color: #333;
+  border-radius: 4px;
+}
+
+.game-controls {
+  display: flex;
+  justify-content: center;
+  margin-top: 2rem;
+}
+
+.button.primary {
+  background-color: #646cff;
+  color: #ffffff;
+  padding: 0.8rem 1.5rem;
+  border: none;
+  border-radius: 6px;
+  font-size: 1rem;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.button.primary:hover:not(:disabled) {
+  background-color: #747bff;
+}
+
+.button.primary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 } 

@@ -18,6 +18,7 @@ function Game() {
     const [isCreateModalOpen, setIsCreateModalOpen] = useState(false)
     const [lobbies, setLobbies] = useState([])
     const [loading, setLoading] = useState(true)
+    const [gameId, setGameId] = useState(null)
 
     useEffect(() => {
         // Get current user data
@@ -76,6 +77,30 @@ function Game() {
         const interval = setInterval(fetchLobbies, 5000)
         return () => clearInterval(interval)
     }, [])
+
+    useEffect(() => {
+        // Subscribe to game updates
+        const channel = supabase
+            .channel('game_updates')
+            .on(
+                'postgres_changes',
+                {
+                    event: '*',
+                    schema: 'public',
+                    table: 'games',
+                    filter: `id=eq.${gameId}` // Replace with actual game ID
+                },
+                (payload) => {
+                    console.log('Game update:', payload)
+                    // Update your game state based on the payload
+                }
+            )
+            .subscribe()
+
+        return () => {
+            supabase.removeChannel(channel)
+        }
+    }, [gameId])
 
     const fetchLobbies = async () => {
         try {

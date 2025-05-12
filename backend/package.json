@@ -15,7 +15,8 @@
     "cors": "^2.8.5",
     "dotenv": "^16.x.x",
     "express": "^4.x.x",
-    "nodemon": "^3.1.9"
+    "nodemon": "^3.1.9",
+    "uuid": "^11.1.0"
   },
   "type": "module"
 }
