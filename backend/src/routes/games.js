@@ -129,13 +129,15 @@ router.post('/from-lobby', async (req, res) => {
     console.log('Game stored:', storedGame)
 
     // Update the lobby status
-    const { error: updateError } = await supabase
+    const { data: updatedLobby, error: updateError } = await supabase
       .from('lobbies')
       .update({ 
         is_active: false,
         current_game_id: game.id
       })
       .eq('id', lobbyId)
+      .select()
+      .single()
 
     if (updateError) {
       console.error('Error updating lobby:', updateError)
@@ -143,6 +145,29 @@ router.post('/from-lobby', async (req, res) => {
     }
 
     console.log('Lobby updated to inactive state')
+    
+    // Broadcast the game start to all clients in the lobby
+    try {
+      const { error: broadcastError } = await supabase
+        .channel(`lobby_${lobbyId}`)
+        .send({
+          type: 'broadcast',
+          event: 'game_start',
+          payload: {
+            gameId: game.id,
+            lobby: updatedLobby
+          }
+        })
+
+      if (broadcastError) {
+        console.error('Error broadcasting game start:', broadcastError)
+      } else {
+        console.log('Game start broadcasted successfully')
+      }
+    } catch (broadcastError) {
+      console.error('Error broadcasting game start:', broadcastError)
+    }
+    
     res.status(201).json(storedGame)
   } catch (error) {
     console.error('Error in POST /games/from-lobby:', error)

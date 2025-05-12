@@ -39,7 +39,7 @@ function Header({ user }) {
   return (
     <header className="game-header">
       <Link to="/" className="header-title">
-        <h1>Block Duel</h1>
+        <h1>Blox Game</h1>
       </Link>
       <div className="profile-container">
         <button 

@@ -21,7 +21,7 @@ function Home() {
   return (
     <div className="landing-page">
       <header className="hero">
-        <h1>Block Duel</h1>
+        <h1>Blox Game</h1>
         <p>Multiplayer Co-Op Tetris Game</p>
         <button className="cta-button" onClick={handlePlayNow}>Play Now</button>
       </header>

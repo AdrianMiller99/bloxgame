@@ -195,6 +195,26 @@ router.post('/:id/join', async (req, res) => {
     }
 
     console.log('Lobby updated:', updatedLobby)
+
+    // Broadcast the update to all clients in real-time
+    try {
+      const { error: broadcastError } = await supabase
+        .channel(`lobby_${id}`)
+        .send({
+          type: 'broadcast',
+          event: 'lobby_update',
+          payload: updatedLobby
+        })
+
+      if (broadcastError) {
+        console.error('Error broadcasting lobby update:', broadcastError)
+      } else {
+        console.log('Lobby update broadcasted successfully')
+      }
+    } catch (broadcastError) {
+      console.error('Error broadcasting lobby update:', broadcastError)
+    }
+
     res.json(updatedLobby)
   } catch (error) {
     console.error('Error in POST /lobbies/:id/join:', error)

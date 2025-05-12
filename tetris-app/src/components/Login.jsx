@@ -130,7 +130,7 @@ function Login() {
   return (
     <div className="login-container">
       <div className="login-box">
-        <h2>Welcome to Block Duel</h2>
+        <h2>Welcome to Blox Game</h2>
         <div className="login-options">
           <button className="login-button google" onClick={handleGoogleLogin}>
             <img src="/google-icon.svg" alt="Google" />

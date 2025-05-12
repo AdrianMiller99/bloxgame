@@ -7,9 +7,12 @@
     background-color: #1a1a1a;
     border-radius: 10px;
     color: white;
-  }
+    max-width: 100%;
+    width: 100%;
+    box-sizing: border-box;
+}
   
-  .game-info {
+.game-info {
     display: flex;
     justify-content: space-between;
     width: 100%;
@@ -17,46 +20,50 @@
     padding: 10px;
     background-color: #2a2a2a;
     border-radius: 5px;
-  }
+    flex-wrap: wrap;
+    gap: 5px;
+}
   
-  .score {
+.score {
     font-size: 1.2em;
     font-weight: bold;
-  }
+}
   
-  .turn-indicator {
+.turn-indicator {
     font-size: 1.2em;
     color: #4CAF50;
-  }
+}
   
-  .board {
+.board {
     display: grid;
     grid-template-rows: repeat(20, 1fr);
     gap: 1px;
     background-color: #333;
     padding: 10px;
     border-radius: 5px;
-  }
+    width: 100%;
+    max-width: 320px;
+}
   
-  .row {
+.row {
     display: grid;
     grid-template-columns: repeat(10, 1fr);
     gap: 1px;
-  }
+}
   
-  .cell {
-    width: 25px;
-    height: 25px;
+.cell {
+    width: auto;
+    aspect-ratio: 1/1;
     border: 1px solid #444;
     border-radius: 2px;
     transition: background-color 0.1s ease;
-  }
+}
   
-  .cell.filled {
+.cell.filled {
     border: 1px solid rgba(255, 255, 255, 0.2);
-  }
+}
   
-  .next-piece {
+.next-piece {
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -64,51 +71,78 @@
     padding: 15px;
     background-color: #2a2a2a;
     border-radius: 5px;
-  }
+    width: 100%;
+    max-width: 320px;
+}
   
-  .next-piece h3 {
+.next-piece h3 {
     margin: 0;
     color: #4CAF50;
-  }
+}
   
-  .next-piece-display {
+.next-piece-display {
     padding: 10px;
     background-color: #333;
     border-radius: 5px;
-  }
+}
   
-  .next-piece-grid {
+.next-piece-grid {
     display: grid;
     gap: 1px;
     background-color: #444;
     padding: 5px;
     border-radius: 3px;
-  }
+}
   
-  .next-piece-row {
+.next-piece-row {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
     gap: 1px;
-  }
+}
   
-  .next-piece-cell {
-    width: 15px;
-    height: 15px;
+.next-piece-cell {
+    width: auto;
+    aspect-ratio: 1/1;
+    min-width: 10px;
+    min-height: 10px;
     border: 1px solid #555;
     border-radius: 2px;
-  }
+}
   
-  .controls-info {
+.controls-info {
     text-align: center;
     color: #888;
     font-size: 0.9em;
-  }
+}
   
-  .loading {
+.loading {
     display: flex;
     justify-content: center;
     align-items: center;
     height: 100vh;
     font-size: 1.5em;
     color: #4CAF50;
-  }
+}
+
+/* Responsive styles */
+@media (max-width: 480px) {
+    .tetris-board {
+        padding: 10px;
+        gap: 10px;
+    }
+    
+    .game-info {
+        flex-direction: column;
+        align-items: center;
+    }
+    
+    .board {
+        padding: 5px;
+    }
+}
+
+@media (max-height: 700px) {
+    .board {
+        max-height: 65vh;
+    }
+}

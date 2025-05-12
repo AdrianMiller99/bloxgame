@@ -2,6 +2,7 @@
   width: 100%;
   max-width: 800px;
   padding: 2rem;
+  box-sizing: border-box;
 }
 
 .lobby-view-header {
@@ -9,6 +10,8 @@
   justify-content: space-between;
   align-items: center;
   margin-bottom: 2rem;
+  flex-wrap: wrap;
+  gap: 1rem;
 }
 
 .lobby-view-header h2 {
@@ -20,12 +23,15 @@
 .lobby-actions {
   display: flex;
   gap: 1rem;
+  flex-wrap: wrap;
 }
 
 .players-container {
   background-color: #1a1a1a;
   border-radius: 12px;
   padding: 1.5rem;
+  box-sizing: border-box;
+  width: 100%;
 }
 
 .players-container h3 {
@@ -37,6 +43,8 @@
 
 .players-list {
   min-height: 200px;
+  max-height: 60vh;
+  overflow-y: auto;
 }
 
 .player-item {
@@ -44,6 +52,8 @@
   border-bottom: 1px solid #333;
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
 }
 
 .player-item:last-child {
@@ -73,9 +83,14 @@
 }
 
 .lobby-view {
-  padding: 2rem;
+  padding: 1rem;
   max-width: 800px;
   margin: 0 auto;
+  margin-top: 64px; /* Add margin for header */
+  box-sizing: border-box;
+  overflow-y: auto;
+  max-height: calc(100vh - 64px);
+  width: 100%;
 }
 
 .lobby-info {
@@ -83,6 +98,8 @@
   padding: 1.5rem;
   border-radius: 8px;
   margin-bottom: 2rem;
+  width: 100%;
+  box-sizing: border-box;
 }
 
 .lobby-info h2 {
@@ -107,6 +124,9 @@
   display: flex;
   justify-content: center;
   margin-top: 2rem;
+  margin-bottom: 2rem;
+  flex-wrap: wrap;
+  gap: 1rem;
 }
 
 .button.primary {
@@ -127,4 +147,26 @@
 .button.primary:disabled {
   opacity: 0.5;
   cursor: not-allowed;
+}
+
+/* Responsive styles */
+@media (max-width: 600px) {
+  .lobby-view {
+    padding: 0.5rem;
+  }
+  
+  .lobby-info {
+    padding: 1rem;
+  }
+  
+  .lobby-view-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+@media (max-height: 700px) {
+  .players-list {
+    max-height: 40vh;
+  }
 } 

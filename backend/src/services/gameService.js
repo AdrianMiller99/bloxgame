@@ -20,7 +20,7 @@ class GameService {
       player2Id,
       currentPlayerId: player1Id,
       lastFallTime: Date.now(),
-      fallSpeed: 1000 // Initial fall speed in milliseconds
+      fallSpeed: 800 // Initial fall speed in milliseconds (start slightly faster)
     }
     
     this.games.set(gameId, game)
@@ -212,19 +212,43 @@ class GameService {
       
       console.log('Board after line clearing:', game.board);
       
-      // Update score based on lines cleared
-      const points = [0, 100, 300, 500, 800]; // Points for 0, 1, 2, 3, 4 lines
-      game.score += points[Math.min(linesCleared, 4)];
+      // Store previous score to check for thresholds
+      const previousScore = game.score;
       
-      // Adjust fall speed, but not too much
-      const speedReduction = 10 * linesCleared;
-      game.fallSpeed = Math.max(400, game.fallSpeed - speedReduction);
-      console.log(`Updated score: ${game.score}, new fall speed: ${game.fallSpeed}ms`);
+      // Update score - exactly 100 points per line cleared
+      const pointsPerLine = 100;
+      const pointsEarned = linesCleared * pointsPerLine;
+      game.score += pointsEarned;
       
-      // Restart the fall interval with the new speed if we have a game ID
-      if (game.id) {
-        this.startFallInterval(game.id);
+      console.log(`Lines cleared: ${linesCleared}, points earned: ${pointsEarned}`);
+      
+      // Check if we've crossed a 500-point threshold
+      const previousThreshold = Math.floor(previousScore / 500);
+      const currentThreshold = Math.floor(game.score / 500);
+      const thresholdsCrossed = currentThreshold - previousThreshold;
+      
+      if (thresholdsCrossed > 0) {
+        // Calculate the new speed - make it more dramatic (30% increase)
+        const speedMultiplier = 0.7;  // 30% faster
+        // Apply the multiplier for each threshold crossed
+        let newSpeed = game.fallSpeed;
+        for (let i = 0; i < thresholdsCrossed; i++) {
+          newSpeed = Math.max(100, Math.floor(newSpeed * speedMultiplier));
+        }
+        
+        console.log(`Score thresholds crossed: ${thresholdsCrossed}`);
+        console.log(`Score milestone: ${previousThreshold * 500} -> ${currentThreshold * 500}`);
+        console.log(`Increasing speed by 30% per threshold: ${game.fallSpeed}ms -> ${newSpeed}ms`);
+        
+        game.fallSpeed = newSpeed;
+        
+        // Restart the fall interval with the new speed if we have a game ID
+        if (game.id) {
+          this.startFallInterval(game.id);
+        }
       }
+      
+      console.log(`Updated score: ${previousScore} -> ${game.score}, fall speed: ${game.fallSpeed}ms`);
     }
     
     return linesCleared;
