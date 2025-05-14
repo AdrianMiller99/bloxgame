@@ -1,0 +1,424 @@
+import { v4 as uuidv4 } from 'uuid'
+import { supabase } from '../lib/supabase.js'
+
+class GameService {
+  constructor() {
+    this.games = new Map()
+    this.fallIntervals = new Map()
+  }
+
+  createGame(player1Id, player2Id) {
+    const gameId = uuidv4()
+    const game = {
+      id: gameId,
+      status: 'playing',
+      board: Array(20).fill().map(() => Array(10).fill(null)),
+      currentPiece: this.generatePiece(),
+      nextPiece: this.generatePiece(),
+      score: 0,
+      player1Id,
+      player2Id,
+      currentPlayerId: player1Id,
+      lastFallTime: Date.now(),
+      fallSpeed: 800 // Initial fall speed in milliseconds (start slightly faster)
+    }
+    
+    this.games.set(gameId, game)
+    console.log('Game created:', { gameId, game })
+    this.startFallInterval(gameId)
+    return game
+  }
+
+  startFallInterval(gameId) {
+    // Clear any existing interval
+    if (this.fallIntervals.has(gameId)) {
+      console.log('Clearing existing fall interval for game:', gameId)
+      clearInterval(this.fallIntervals.get(gameId))
+    }
+
+    const game = this.games.get(gameId)
+    if (!game) {
+      console.error('Cannot start fall interval: game not found:', gameId)
+      return
+    }
+
+    console.log('Starting fall interval for game:', { gameId, fallSpeed: game.fallSpeed })
+
+    const interval = setInterval(async () => {
+      try {
+        const updatedGame = await this.movePieceDown(gameId)
+        if (updatedGame) {
+          // Update the game in memory
+          this.games.set(gameId, updatedGame)
+          console.log('Piece moved down:', { gameId, y: updatedGame.currentPiece.y })
+          
+          // Update the database and broadcast the change
+          await this.updateGameInDatabase(gameId, updatedGame)
+        }
+      } catch (error) {
+        console.error('Error in fall interval:', error)
+      }
+    }, game.fallSpeed)
+
+    this.fallIntervals.set(gameId, interval)
+    console.log('Fall interval started:', { gameId, intervalId: interval })
+  }
+
+  async updateGameInDatabase(gameId, game) {
+    try {
+      // Update game in database
+      const { data, error } = await supabase
+        .from('games')
+        .update({
+          current_piece: game.currentPiece,
+          next_piece: game.nextPiece,
+          board: game.board,
+          score: game.score,
+          current_player_id: game.currentPlayerId,
+          status: game.status
+        })
+        .eq('id', gameId)
+        .select()
+        .single()
+      
+      if (error) {
+        console.error('Error updating game in database:', error)
+        return
+      }
+      
+      console.log('Game updated in database from interval')
+      
+      // Broadcast the update
+      const { error: broadcastError } = await supabase
+        .channel(`game_${gameId}`)
+        .send({
+          type: 'broadcast',
+          event: 'game_update',
+          payload: {
+            id: game.id,
+            status: game.status,
+            current_piece: game.currentPiece,
+            next_piece: game.nextPiece,
+            board: game.board,
+            score: game.score,
+            player1_id: game.player1Id,
+            player2_id: game.player2Id,
+            current_player_id: game.currentPlayerId
+          }
+        })
+      
+      if (broadcastError) {
+        console.error('Error broadcasting update:', broadcastError)
+      } else {
+        console.log('Update broadcasted successfully')
+      }
+    } catch (error) {
+      console.error('Error updating game:', error)
+    }
+  }
+
+  async movePieceDown(gameId) {
+    const game = this.games.get(gameId)
+    if (!game || !game.currentPiece || !game.currentPiece.shape) {
+      console.error('Invalid game state:', { gameId, game })
+      return null
+    }
+
+    if (game.status !== 'playing') {
+      console.log('Game is not in playing state:', game.status)
+      return null
+    }
+
+    console.log('Moving piece down:', { gameId, currentY: game.currentPiece.y })
+
+    const newY = game.currentPiece.y + 1
+    if (this.isValidMove(game.board, { ...game.currentPiece, y: newY })) {
+      game.currentPiece.y = newY
+      game.lastFallTime = Date.now()
+      return game
+    } else {
+      console.log('Piece has landed, locking in place')
+      // Piece has landed, lock it in place
+      await this.lockPiece(game)
+      // Generate new piece
+      game.currentPiece = game.nextPiece
+      game.nextPiece = this.generatePiece()
+      // Check for game over
+      if (!this.isValidMove(game.board, game.currentPiece)) {
+        console.log('Game over detected')
+        game.status = 'game_over'
+        clearInterval(this.fallIntervals.get(gameId))
+        this.fallIntervals.delete(gameId)
+      }
+      return game
+    }
+  }
+
+  async lockPiece(game) {
+    const { shape, x, y, color } = game.currentPiece;
+    
+    // Add the current piece to the board
+    shape.forEach((row, i) => {
+      row.forEach((cell, j) => {
+        if (cell) {
+          const boardY = y + i;
+          const boardX = x + j;
+          if (boardY >= 0 && boardY < game.board.length && boardX >= 0 && boardX < game.board[0].length) {
+            game.board[boardY][boardX] = color;
+          }
+        }
+      });
+    });
+    
+    // Clear any completed lines
+    const linesCleared = this.clearLines(game);
+    
+    // If we cleared lines, make sure the game state is updated in the database
+    if (linesCleared > 0 && game.id) {
+      await this.updateGameInDatabase(game.id, game);
+    }
+  }
+
+  clearLines(game) {
+    console.log('Board before line clearing:', JSON.parse(JSON.stringify(game.board)));
+    let linesCleared = 0;
+    
+    // First, identify completed lines
+    const completedLines = [];
+    for (let y = 0; y < game.board.length; y++) {
+      if (game.board[y].every(cell => cell !== null)) {
+        completedLines.push(y);
+      }
+    }
+    
+    linesCleared = completedLines.length;
+    console.log(`Found ${linesCleared} completed lines:`, completedLines);
+    
+    if (linesCleared > 0) {
+      // Create a new board
+      const newBoard = Array(20).fill().map(() => Array(10).fill(null));
+      
+      // Copy non-completed lines to new board, starting from the bottom
+      let newBoardRow = 19;
+      for (let y = 19; y >= 0; y--) {
+        if (!completedLines.includes(y)) {
+          newBoard[newBoardRow] = [...game.board[y]];
+          newBoardRow--;
+        }
+      }
+      
+      // Replace the old board with the new one
+      game.board = newBoard;
+      
+      console.log('Board after line clearing:', game.board);
+      
+      // Store previous score to check for thresholds
+      const previousScore = game.score;
+      
+      // Update score - exactly 100 points per line cleared
+      const pointsPerLine = 100;
+      const pointsEarned = linesCleared * pointsPerLine;
+      game.score += pointsEarned;
+      
+      console.log(`Lines cleared: ${linesCleared}, points earned: ${pointsEarned}`);
+      
+      // Check if we've crossed a 500-point threshold
+      const previousThreshold = Math.floor(previousScore / 500);
+      const currentThreshold = Math.floor(game.score / 500);
+      const thresholdsCrossed = currentThreshold - previousThreshold;
+      
+      if (thresholdsCrossed > 0) {
+        // Calculate the new speed - make it more dramatic (30% increase)
+        const speedMultiplier = 0.7;  // 30% faster
+        // Apply the multiplier for each threshold crossed
+        let newSpeed = game.fallSpeed;
+        for (let i = 0; i < thresholdsCrossed; i++) {
+          newSpeed = Math.max(100, Math.floor(newSpeed * speedMultiplier));
+        }
+        
+        console.log(`Score thresholds crossed: ${thresholdsCrossed}`);
+        console.log(`Score milestone: ${previousThreshold * 500} -> ${currentThreshold * 500}`);
+        console.log(`Increasing speed by 30% per threshold: ${game.fallSpeed}ms -> ${newSpeed}ms`);
+        
+        game.fallSpeed = newSpeed;
+        
+        // Restart the fall interval with the new speed if we have a game ID
+        if (game.id) {
+          this.startFallInterval(game.id);
+        }
+      }
+      
+      console.log(`Updated score: ${previousScore} -> ${game.score}, fall speed: ${game.fallSpeed}ms`);
+    }
+    
+    return linesCleared;
+  }
+
+  async hardDrop(gameId, playerId) {
+    const game = this.games.get(gameId)
+    if (!game || game.status !== 'playing') return null
+
+    // Only player 2 can hard drop
+    if (game.player2Id !== playerId) {
+      throw new Error('Only player 2 can hard drop')
+    }
+
+    let newY = game.currentPiece.y
+    while (this.isValidMove(game.board, { ...game.currentPiece, y: newY + 1 })) {
+      newY++
+    }
+    
+    if (newY > game.currentPiece.y) {
+      game.currentPiece.y = newY
+      await this.lockPiece(game)
+      game.currentPiece = game.nextPiece
+      game.nextPiece = this.generatePiece()
+      
+      // Check for game over
+      if (!this.isValidMove(game.board, game.currentPiece)) {
+        game.status = 'game_over'
+        clearInterval(this.fallIntervals.get(gameId))
+        this.fallIntervals.delete(gameId)
+      }
+    }
+    
+    return game
+  }
+
+  createEmptyBoard() {
+    return Array(20).fill().map(() => Array(10).fill(0))
+  }
+
+  generatePiece() {
+    const pieces = [
+      { shape: [[1, 1, 1, 1]], color: '#00f0f0' },    // I
+      { shape: [[1, 1], [1, 1]], color: '#f0f000' }, // O
+      { shape: [[1, 1, 1], [0, 1, 0]], color: '#a000f0' }, // T
+      { shape: [[1, 1, 1], [1, 0, 0]], color: '#f0a000' }, // L
+      { shape: [[1, 1, 1], [0, 0, 1]], color: '#0000f0' },   // J
+      { shape: [[1, 1, 0], [0, 1, 1]], color: '#00f000' },  // S
+      { shape: [[0, 1, 1], [1, 1, 0]], color: '#f00000' }     // Z
+    ]
+    
+    const piece = pieces[Math.floor(Math.random() * pieces.length)]
+    return {
+      ...piece,
+      x: 3,
+      y: 0
+    }
+  }
+
+  movePiece(gameId, playerId, direction) {
+    console.log('Moving piece:', { gameId, playerId, direction })
+    
+    const game = this.games.get(gameId)
+    if (!game) {
+      console.error('Game not found:', gameId)
+      throw new Error('Game not found')
+    }
+
+    // Only player 1 can move left/right
+    if (game.player1Id !== playerId) {
+      console.error('Only player 1 can move pieces')
+      throw new Error('Only player 1 can move pieces')
+    }
+
+    const piece = game.currentPiece
+    const newX = piece.x + (direction === 'left' ? -1 : 1)
+
+    console.log('Current piece:', piece)
+    console.log('New position:', { x: newX, y: piece.y })
+
+    if (this.isValidMove(game.board, { ...piece, x: newX })) {
+      piece.x = newX
+      console.log('Move successful')
+    } else {
+      console.log('Invalid move')
+    }
+
+    return game
+  }
+
+  rotatePiece(gameId, playerId) {
+    console.log('Rotating piece:', { gameId, playerId })
+    
+    const game = this.games.get(gameId)
+    if (!game) {
+      console.error('Game not found:', gameId)
+      throw new Error('Game not found')
+    }
+
+    // Only player 2 can rotate
+    if (game.player2Id !== playerId) {
+      console.error('Only player 2 can rotate pieces')
+      throw new Error('Only player 2 can rotate pieces')
+    }
+
+    const piece = game.currentPiece
+    const rotatedShape = this.rotateMatrix(piece.shape)
+
+    console.log('Current piece:', piece)
+    console.log('Rotated shape:', rotatedShape)
+
+    if (this.isValidMove(game.board, { ...piece, shape: rotatedShape })) {
+      piece.shape = rotatedShape
+      console.log('Rotation successful')
+    } else {
+      console.log('Invalid rotation')
+    }
+
+    return game
+  }
+
+  isValidMove(board, piece) {
+    if (!piece || !piece.shape) {
+      console.error('Invalid piece object:', piece)
+      return false
+    }
+
+    const { shape, x, y } = piece
+    
+    for (let i = 0; i < shape.length; i++) {
+      for (let j = 0; j < shape[i].length; j++) {
+        if (shape[i][j]) {
+          const boardX = x + j
+          const boardY = y + i
+          
+          if (
+            boardX < 0 || 
+            boardX >= 10 || 
+            boardY >= 20 ||
+            (boardY >= 0 && board[boardY][boardX])
+          ) {
+            return false
+          }
+        }
+      }
+    }
+    
+    return true
+  }
+
+  rotateMatrix(matrix) {
+    // For a matrix of size rows × cols, the rotated matrix will be of size cols × rows
+    const rows = matrix.length
+    const cols = matrix[0].length
+    
+    // Create a new matrix with swapped dimensions
+    const rotated = Array(cols).fill().map(() => Array(rows).fill(0))
+    
+    // Standard 90-degree clockwise rotation logic
+    for (let i = 0; i < rows; i++) {
+      for (let j = 0; j < cols; j++) {
+        rotated[j][rows - 1 - i] = matrix[i][j]
+      }
+    }
+    
+    console.log('Original shape:', matrix)
+    console.log('Rotated shape:', rotated)
+    
+    return rotated
+  }
+}
+
+export const gameService = new GameService()
