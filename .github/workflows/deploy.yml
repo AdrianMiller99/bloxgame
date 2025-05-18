@@ -7,7 +7,7 @@ on:
 
 jobs:
   build-and-deploy:
-    runs-on: self-hosted  # This targets your self-hosted runner
+    runs-on: self-hosted
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -17,14 +17,89 @@ jobs:
         with:
           node-version: '20'
       
-      - name: Install dependencies
+      - name: Install frontend dependencies
         run: cd tetris-app && npm ci
       
-      - name: Build
+      - name: Create frontend .env file
+        run: |
+          cat << EOF > tetris-app/.env
+          VITE_SUPABASE_URL=${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY=${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          VITE_API_URL=${{ secrets.VITE_API_URL }}
+          EOF
+      
+      - name: Build frontend
         run: cd tetris-app && npm run build
       
-      - name: Deploy to web server directory
+      - name: Deploy frontend to web server directory
         run: |
-          # Assumes Nginx or similar web server is configured
           rm -rf /var/www/bloxgame.ch/*
-          cp -r tetris-app/dist/* /var/www/bloxgame.ch/ 
+          cp -r tetris-app/dist/* /var/www/bloxgame.ch/
+      
+      - name: Install backend dependencies
+        run: cd backend && npm ci
+      
+      - name: Create backend directory
+        run: |
+          sudo mkdir -p /opt/bloxgame/backend
+          sudo chown $USER:$USER /opt/bloxgame/backend
+      
+      - name: Copy backend files
+        run: |
+          cp -r backend/* /opt/bloxgame/backend/
+      
+      - name: Create .env file
+        run: |
+          cat << EOF > /opt/bloxgame/backend/.env
+          PORT=${{ secrets.PORT }}
+          SUPABASE_URL=${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY }}
+          SUPABASE_SERVICE_ROLE_KEY=${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          EOF
+      
+      - name: Setup systemd service
+        run: |
+          sudo tee /etc/systemd/system/bloxgame-backend.service > /dev/null << EOF
+          [Unit]
+          Description=Bloxgame Backend Service
+          After=network.target
+
+          [Service]
+          Type=simple
+          User=$USER
+          WorkingDirectory=/opt/bloxgame/backend
+          ExecStart=/usr/bin/node server.js
+          Restart=on-failure
+          Environment=NODE_ENV=production
+
+          [Install]
+          WantedBy=multi-user.target
+          EOF
+          
+          sudo systemctl daemon-reload
+          sudo systemctl enable bloxgame-backend.service
+          sudo systemctl restart bloxgame-backend.service
+      
+      - name: Configure Nginx for backend API
+        run: |
+          sudo tee /etc/nginx/sites-available/api.bloxgame.ch > /dev/null << EOF
+          server {
+              listen 82;
+              server_name api.bloxgame.ch;
+              
+              location / {
+                  proxy_pass http://localhost:3001;
+                  proxy_http_version 1.1;
+                  proxy_set_header Upgrade \$http_upgrade;
+                  proxy_set_header Connection 'upgrade';
+                  proxy_set_header Host \$host;
+                  proxy_cache_bypass \$http_upgrade;
+              }
+          }
+          EOF
+          
+          if [ ! -f /etc/nginx/sites-enabled/api.bloxgame.ch ]; then
+            sudo ln -s /etc/nginx/sites-available/api.bloxgame.ch /etc/nginx/sites-enabled/
+          fi
+          
+          sudo nginx -t && sudo systemctl reload nginx 
