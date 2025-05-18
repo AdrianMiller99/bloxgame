@@ -4,7 +4,8 @@ import { useNavigate } from 'react-router-dom'
 import { useEffect } from 'react'
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001'
-
+// Get the production URL from environment or use current origin
+const REDIRECT_URL = import.meta.env.VITE_REDIRECT_URL || window.location.origin
 
 function Login() {
   const navigate = useNavigate();
@@ -58,11 +59,11 @@ function Login() {
   const handleGoogleLogin = async () => {
     try {
       console.log('Starting Google login...')
-      console.log('Current origin:', window.location.origin)
+      console.log('Redirect URL:', `${REDIRECT_URL}/game`)
       const { data, error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
-          redirectTo: `${window.location.origin}/game`,
+          redirectTo: `${REDIRECT_URL}/game`,
           queryParams: {
             access_type: 'offline',
             prompt: 'consent',
@@ -83,11 +84,11 @@ function Login() {
   const handleGithubLogin = async () => {
     try {
       console.log('Starting GitHub login...')
-      console.log('Current origin:', window.location.origin)
+      console.log('Redirect URL:', `${REDIRECT_URL}/game`)
       const { data, error } = await supabase.auth.signInWithOAuth({
         provider: 'github',
         options: {
-          redirectTo: `${window.location.origin}/game`,
+          redirectTo: `${REDIRECT_URL}/game`,
           queryParams: {
             // Add any additional GitHub OAuth parameters if needed
           },

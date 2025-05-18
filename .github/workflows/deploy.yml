@@ -26,6 +26,7 @@ jobs:
           VITE_SUPABASE_URL=${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY=${{ secrets.VITE_SUPABASE_ANON_KEY }}
           VITE_API_URL=${{ secrets.VITE_API_URL }}
+          VITE_REDIRECT_URL=https://bloxgame.ch
           EOF
       
       - name: Build frontend
@@ -102,4 +103,15 @@ jobs:
             sudo ln -s /etc/nginx/sites-available/api.bloxgame.ch /etc/nginx/sites-enabled/
           fi
           
-          sudo nginx -t && sudo systemctl reload nginx 
+          sudo nginx -t && sudo systemctl reload nginx
+
+      - name: Check Nginx setup
+        run: |
+          echo "Checking Nginx configuration for port 8080:"
+          grep -r "listen 8080" /etc/nginx/
+          
+          echo "Checking running services on port 8080:"
+          sudo lsof -i:8080 || echo "No service found on port 8080"
+          
+          echo "Checking Nginx error log:"
+          sudo tail -n 20 /var/log/nginx/error.log 
