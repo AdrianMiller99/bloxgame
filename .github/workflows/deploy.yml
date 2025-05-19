@@ -104,10 +104,17 @@ jobs:
           # Ensure correct permissions
           sudo chmod 644 /etc/systemd/system/bloxgame-backend.service
           
-          # Try running the backend directly to check for any errors
-          echo "Testing backend manually:"
-          cd /opt/bloxgame/backend && $NODE_PATH server.js || echo "Failed to start backend manually"
+          # Stop existing service before testing
+          sudo systemctl stop bloxgame-backend.service
           
+          # Try running the backend directly to check for any errors (don't fail if it's already running)
+          echo "Testing backend manually:"
+          cd /opt/bloxgame/backend && $NODE_PATH server.js &
+          PID=$!
+          sleep 2
+          kill $PID || true
+          
+          # Enable and start service
           sudo systemctl daemon-reload
           sudo systemctl enable bloxgame-backend.service
           sudo systemctl restart bloxgame-backend.service
@@ -139,24 +146,6 @@ jobs:
               listen 82;
               server_name api.bloxgame.ch;
               
-              # Add CORS headers
-              add_header 'Access-Control-Allow-Origin' 'https://bloxgame.ch' always;
-              add_header 'Access-Control-Allow-Methods' 'GET, POST, PUT, DELETE, OPTIONS' always;
-              add_header 'Access-Control-Allow-Headers' 'DNT,User-Agent,X-Requested-With,If-Modified-Since,Cache-Control,Content-Type,Range,Authorization' always;
-              add_header 'Access-Control-Allow-Credentials' 'true' always;
-              
-              # Handle preflight requests
-              if (\$request_method = 'OPTIONS') {
-                  add_header 'Access-Control-Allow-Origin' 'https://bloxgame.ch' always;
-                  add_header 'Access-Control-Allow-Methods' 'GET, POST, PUT, DELETE, OPTIONS' always;
-                  add_header 'Access-Control-Allow-Headers' 'DNT,User-Agent,X-Requested-With,If-Modified-Since,Cache-Control,Content-Type,Range,Authorization' always;
-                  add_header 'Access-Control-Allow-Credentials' 'true' always;
-                  add_header 'Access-Control-Max-Age' 1728000;
-                  add_header 'Content-Type' 'text/plain charset=UTF-8';
-                  add_header 'Content-Length' 0;
-                  return 204;
-              }
-              
               location / {
                   proxy_pass http://127.0.0.1:3001;
                   proxy_http_version 1.1;
@@ -164,6 +153,24 @@ jobs:
                   proxy_set_header Connection 'upgrade';
                   proxy_set_header Host \$host;
                   proxy_cache_bypass \$http_upgrade;
+                  
+                  # CORS headers
+                  add_header 'Access-Control-Allow-Origin' 'https://bloxgame.ch' always;
+                  add_header 'Access-Control-Allow-Methods' 'GET, POST, PUT, DELETE, OPTIONS' always;
+                  add_header 'Access-Control-Allow-Headers' 'DNT,User-Agent,X-Requested-With,If-Modified-Since,Cache-Control,Content-Type,Range,Authorization' always;
+                  add_header 'Access-Control-Allow-Credentials' 'true' always;
+                  
+                  # Handle preflight requests
+                  if (\$request_method = 'OPTIONS') {
+                      add_header 'Access-Control-Allow-Origin' 'https://bloxgame.ch' always;
+                      add_header 'Access-Control-Allow-Methods' 'GET, POST, PUT, DELETE, OPTIONS' always;
+                      add_header 'Access-Control-Allow-Headers' 'DNT,User-Agent,X-Requested-With,If-Modified-Since,Cache-Control,Content-Type,Range,Authorization' always;
+                      add_header 'Access-Control-Allow-Credentials' 'true' always;
+                      add_header 'Access-Control-Max-Age' 1728000;
+                      add_header 'Content-Type' 'text/plain charset=UTF-8';
+                      add_header 'Content-Length' 0;
+                      return 204;
+                  }
               }
           }
           EOF
