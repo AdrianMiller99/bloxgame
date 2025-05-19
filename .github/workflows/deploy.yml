@@ -49,6 +49,20 @@ jobs:
         run: |
           cp -r backend/* /opt/bloxgame/backend/
       
+      - name: Install Node.js system-wide
+        run: |
+          # Check if Node.js is already installed
+          if ! command -v node &> /dev/null; then
+            echo "Installing Node.js system-wide..."
+            # Add NodeSource repository for Node.js 20.x
+            curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash -
+            sudo apt-get install -y nodejs
+          fi
+          
+          # Verify Node.js installation
+          node -v
+          npm -v
+      
       - name: Create .env file
         run: |
           cat << EOF > /opt/bloxgame/backend/.env
@@ -60,6 +74,13 @@ jobs:
       
       - name: Setup systemd service
         run: |
+          # Get the full path to node executable
+          NODE_PATH=$(which node)
+          echo "Node.js path: $NODE_PATH"
+          
+          # Check if server.js exists
+          ls -la /opt/bloxgame/backend/
+          
           sudo tee /etc/systemd/system/bloxgame-backend.service > /dev/null << EOF
           [Unit]
           Description=Bloxgame Backend Service
@@ -69,7 +90,7 @@ jobs:
           Type=simple
           User=$USER
           WorkingDirectory=/opt/bloxgame/backend
-          ExecStart=/usr/bin/node server.js
+          ExecStart=$NODE_PATH /opt/bloxgame/backend/server.js
           Restart=always
           RestartSec=10
           StandardOutput=journal
@@ -82,6 +103,10 @@ jobs:
           
           # Ensure correct permissions
           sudo chmod 644 /etc/systemd/system/bloxgame-backend.service
+          
+          # Try running the backend directly to check for any errors
+          echo "Testing backend manually:"
+          cd /opt/bloxgame/backend && $NODE_PATH server.js || echo "Failed to start backend manually"
           
           sudo systemctl daemon-reload
           sudo systemctl enable bloxgame-backend.service
@@ -104,45 +129,54 @@ jobs:
       
       - name: Configure Nginx for backend API
         run: |
+          # Remove existing configuration if it exists
+          sudo rm -f /etc/nginx/sites-enabled/api.bloxgame.ch
+          sudo rm -f /etc/nginx/sites-available/api.bloxgame.ch
+          
+          # Create new configuration
           sudo tee /etc/nginx/sites-available/api.bloxgame.ch > /dev/null << EOF
           server {
               listen 82;
               server_name api.bloxgame.ch;
               
+              # Add CORS headers
+              add_header 'Access-Control-Allow-Origin' 'https://bloxgame.ch' always;
+              add_header 'Access-Control-Allow-Methods' 'GET, POST, PUT, DELETE, OPTIONS' always;
+              add_header 'Access-Control-Allow-Headers' 'DNT,User-Agent,X-Requested-With,If-Modified-Since,Cache-Control,Content-Type,Range,Authorization' always;
+              add_header 'Access-Control-Allow-Credentials' 'true' always;
+              
+              # Handle preflight requests
+              if (\$request_method = 'OPTIONS') {
+                  add_header 'Access-Control-Allow-Origin' 'https://bloxgame.ch' always;
+                  add_header 'Access-Control-Allow-Methods' 'GET, POST, PUT, DELETE, OPTIONS' always;
+                  add_header 'Access-Control-Allow-Headers' 'DNT,User-Agent,X-Requested-With,If-Modified-Since,Cache-Control,Content-Type,Range,Authorization' always;
+                  add_header 'Access-Control-Allow-Credentials' 'true' always;
+                  add_header 'Access-Control-Max-Age' 1728000;
+                  add_header 'Content-Type' 'text/plain charset=UTF-8';
+                  add_header 'Content-Length' 0;
+                  return 204;
+              }
+              
               location / {
-                  proxy_pass http://localhost:3001;
+                  proxy_pass http://127.0.0.1:3001;
                   proxy_http_version 1.1;
                   proxy_set_header Upgrade \$http_upgrade;
                   proxy_set_header Connection 'upgrade';
                   proxy_set_header Host \$host;
                   proxy_cache_bypass \$http_upgrade;
-                  
-                  # CORS headers
-                  add_header 'Access-Control-Allow-Origin' 'https://bloxgame.ch' always;
-                  add_header 'Access-Control-Allow-Methods' 'GET, POST, PUT, DELETE, OPTIONS' always;
-                  add_header 'Access-Control-Allow-Headers' 'DNT,User-Agent,X-Requested-With,If-Modified-Since,Cache-Control,Content-Type,Range,Authorization' always;
-                  add_header 'Access-Control-Allow-Credentials' 'true' always;
-                  
-                  # Handle preflight requests
-                  if (\$request_method = 'OPTIONS') {
-                      add_header 'Access-Control-Allow-Origin' 'https://bloxgame.ch' always;
-                      add_header 'Access-Control-Allow-Methods' 'GET, POST, PUT, DELETE, OPTIONS' always;
-                      add_header 'Access-Control-Allow-Headers' 'DNT,User-Agent,X-Requested-With,If-Modified-Since,Cache-Control,Content-Type,Range,Authorization' always;
-                      add_header 'Access-Control-Allow-Credentials' 'true' always;
-                      add_header 'Access-Control-Max-Age' 1728000;
-                      add_header 'Content-Type' 'text/plain charset=UTF-8';
-                      add_header 'Content-Length' 0;
-                      return 204;
-                  }
               }
           }
           EOF
           
-          if [ ! -f /etc/nginx/sites-enabled/api.bloxgame.ch ]; then
-            sudo ln -s /etc/nginx/sites-available/api.bloxgame.ch /etc/nginx/sites-enabled/
-          fi
+          # Enable the site
+          sudo ln -s /etc/nginx/sites-available/api.bloxgame.ch /etc/nginx/sites-enabled/
           
-          sudo nginx -t && sudo systemctl reload nginx
+          # Test and reload Nginx
+          echo "Testing Nginx configuration:"
+          sudo nginx -t
+          
+          echo "Reloading Nginx:"
+          sudo systemctl reload nginx
 
       - name: Check Nginx setup
         run: |
