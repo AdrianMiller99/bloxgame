@@ -1,5 +1,6 @@
 import { v4 as uuidv4 } from 'uuid'
 import { supabase } from '../lib/supabase.js'
+import { saveScore } from '../routes/scores.js'
 
 class GameService {
   constructor() {
@@ -149,6 +150,7 @@ class GameService {
         game.status = 'game_over'
         clearInterval(this.fallIntervals.get(gameId))
         this.fallIntervals.delete(gameId)
+        await this.saveScoreForGame(game)
       }
       return game
     }
@@ -279,6 +281,7 @@ class GameService {
         game.status = 'game_over'
         clearInterval(this.fallIntervals.get(gameId))
         this.fallIntervals.delete(gameId)
+        await this.saveScoreForGame(game)
       }
     }
     
@@ -418,6 +421,23 @@ class GameService {
     console.log('Rotated shape:', rotated)
     
     return rotated
+  }
+
+  async saveScoreForGame(game) {
+    const { data, error } = await supabase
+      .from('game_scores')
+      .insert([{
+        user1_id: game.player1Id,
+        user2_id: game.player2Id,
+        score: game.score,
+        lines_cleared: game.linesCleared || 0,
+        lobby_id: game.lobbyId
+      }]);
+    if (error) {
+      console.error('Fehler beim Speichern des Scores:', error);
+      return false;
+    }
+    return true;
   }
 }
 

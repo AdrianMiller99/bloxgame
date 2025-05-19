@@ -4,6 +4,7 @@ import dotenv from 'dotenv'
 import lobbiesRouter from './routes/lobbies.js'
 import gamesRouter from './routes/games.js'
 import userRoutes from './routes/users.js'
+import scoresRouter from './routes/scores.js'
 
 dotenv.config()
 
@@ -21,7 +22,8 @@ app.use(express.json())
 
 app.use('/api/lobbies', lobbiesRouter)
 app.use('/api/games', gamesRouter)
-app.use('/api/users', userRoutes) 
+app.use('/api/users', userRoutes)
+app.use('/api/scores', scoresRouter)
 
 // Basic health check endpoint
 app.get('/health', (req, res) => {

@@ -5,8 +5,11 @@ import './App.css'
 import Login from './components/Login'
 import Game from './components/Game'
 import LobbyView from './components/LobbyView'
+import Scores from './components/Scores'
+import Header from './components/Header'
+import Profile from './components/Profile'
 
-function Home() {
+function Home({ user }) {
   const navigate = useNavigate();
 
   const handlePlayNow = async () => {
@@ -79,11 +82,14 @@ function App() {
 
   return (
     <Router>
+      <Header user={session?.user} />
       <Routes>
-        <Route path="/" element={<Home />} />
+        <Route path="/" element={<Home user={session?.user} />} />
         <Route path="/login" element={<Login />} />
-        <Route path="/game" element={<Game />} />
+        <Route path="/game" element={<Game user={session?.user} />} />
         <Route path="/lobby/:lobbyId" element={<LobbyView user={session?.user} />} />
+        <Route path="/scores" element={<Scores user={session?.user} />} />
+        <Route path="/profile" element={<Profile user={session?.user} />} />
         {/* Add protected routes here */}
       </Routes>
     </Router>

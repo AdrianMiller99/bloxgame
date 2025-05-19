@@ -9,10 +9,9 @@ import {v4 as uuidv4} from 'uuid'
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001'
 
-function Game() {
+function Game({ user }) {
     const navigate = useNavigate()
     const location = useLocation()
-    const [user, setUser] = useState(null)
     const [isGuest, setIsGuest] = useState(location.state?.isGuest || false)
     const [guestId, setGuestId] = useState(() => localStorage.getItem('guestId') || null)
     const [isCreateModalOpen, setIsCreateModalOpen] = useState(false)
@@ -22,28 +21,25 @@ function Game() {
 
     useEffect(() => {
         // Get current user data
-        supabase.auth.getUser().then(({data: {user}}) => {
-            if (!user && !isGuest) {
-                navigate('/login')
-            } else if (user) {
-                setUser(user)
-                setIsGuest(false)
+        if (!user && !isGuest) {
+            navigate('/login')
+        } else if (user) {
+            setIsGuest(false)
 
-                // Ensure user record exists
-                fetch(`${API_URL}/api/users`, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                    },
-                    body: JSON.stringify({
-                        id: user.id,
-                        username: user.email || user.user_metadata?.name
-                    }),
-                }).catch(error => {
-                    console.error('Error ensuring user record exists:', error)
-                })
-            }
-        })
+            // Ensure user record exists
+            fetch(`${API_URL}/api/users`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    id: user.id,
+                    username: user.email || user.user_metadata?.name
+                }),
+            }).catch(error => {
+                console.error('Error ensuring user record exists:', error)
+            })
+        }
         if (isGuest) {
             const storedGuestId = localStorage.getItem('guestId')
             const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
@@ -68,7 +64,7 @@ function Game() {
                 setGuestId(storedGuestId)
             }
         }
-    }, [navigate, isGuest])
+    }, [navigate, isGuest, user])
 
     useEffect(() => {
         fetchLobbies()
