@@ -1,12 +1,15 @@
-import { BrowserRouter as Router, Routes, Route, useNavigate } from 'react-router-dom'
+import { BrowserRouter as Router, Routes, Route, useNavigate, useLocation } from 'react-router-dom'
 import { useEffect, useState } from 'react'
 import { supabase } from './lib/supabase'
 import './App.css'
 import Login from './components/Login'
 import Game from './components/Game'
 import LobbyView from './components/LobbyView'
+import Scores from './components/Scores'
+import Header from './components/Header'
+import Profile from './components/Profile'
 
-function Home() {
+function Home({ user }) {
   const navigate = useNavigate();
 
   const handlePlayNow = async () => {
@@ -54,6 +57,7 @@ function Home() {
 
 function App() {
   const [session, setSession] = useState(null)
+  const location = useLocation();
 
   useEffect(() => {
     // Log Supabase configuration
@@ -77,16 +81,23 @@ function App() {
     return () => subscription.unsubscribe()
   }, [])
 
+  // Header nur anzeigen, wenn nicht auf Home oder Login
+  const hideHeaderRoutes = ['/', '/login'];
+  const showHeader = !hideHeaderRoutes.includes(location.pathname);
+
   return (
-    <Router>
+    <>
+      {showHeader && <Header user={session?.user} />}
       <Routes>
-        <Route path="/" element={<Home />} />
+        <Route path="/" element={<Home user={session?.user} />} />
         <Route path="/login" element={<Login />} />
-        <Route path="/game" element={<Game />} />
+        <Route path="/game" element={<Game user={session?.user} />} />
         <Route path="/lobby/:lobbyId" element={<LobbyView user={session?.user} />} />
+        <Route path="/scores" element={<Scores user={session?.user} />} />
+        <Route path="/profile" element={<Profile user={session?.user} />} />
         {/* Add protected routes here */}
       </Routes>
-    </Router>
+    </>
   )
 }
 

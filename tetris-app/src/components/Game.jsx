@@ -9,42 +9,57 @@ import {v4 as uuidv4} from 'uuid'
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001'
 
-function Game() {
+function Game({ user }) {
     const navigate = useNavigate()
     const location = useLocation()
-    const [user, setUser] = useState(null)
     const [isGuest, setIsGuest] = useState(location.state?.isGuest || false)
     const [guestId, setGuestId] = useState(() => localStorage.getItem('guestId') || null)
     const [isCreateModalOpen, setIsCreateModalOpen] = useState(false)
     const [lobbies, setLobbies] = useState([])
     const [loading, setLoading] = useState(true)
     const [gameId, setGameId] = useState(null)
+    const [userCreated, setUserCreated] = useState(false)
 
     useEffect(() => {
-        // Get current user data
-        supabase.auth.getUser().then(({data: {user}}) => {
-            if (!user && !isGuest) {
-                navigate('/login')
-            } else if (user) {
-                setUser(user)
-                setIsGuest(false)
+        console.log('useEffect triggered', { user, isGuest });
+        if (!user && !isGuest) {
+            navigate('/login')
+            return
+        }
 
-                // Ensure user record exists
-                fetch(`${API_URL}/api/users`, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                    },
-                    body: JSON.stringify({
-                        id: user.id,
-                        username: user.email || user.user_metadata?.name
-                    }),
-                }).catch(error => {
-                    console.error('Error ensuring user record exists:', error)
+        // User-API nur aufrufen, wenn user wirklich da ist und noch nicht erstellt wurde
+        if (user && user.id && user.email && !userCreated) {
+            setIsGuest(false)
+            // Prüfe, ob User schon existiert
+            fetch(`${API_URL}/api/users/${user.id}`)
+                .then(res => {
+                    if (res.status === 404) {
+                        // Nur dann anlegen!
+                        const userData = {
+                            id: user.id,
+                            email: user.email || user.user_metadata?.email || '',
+                            username: user.email ? user.email.split('@')[0] : (user.user_metadata?.name || `User-${user.id.substring(0, 8)}`)
+                        };
+                        console.log('Creating user in API:', userData);
+                        fetch(`${API_URL}/api/users`, {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                            },
+                            body: JSON.stringify(userData),
+                        })
+                        .then(() => setUserCreated(true))
+                        .catch(error => {
+                            console.error('Error ensuring user record exists:', error)
+                        })
+                    } else {
+                        setUserCreated(true)
+                    }
                 })
-            }
-        })
-        if (isGuest) {
+        }
+
+        // Gast-API nur aufrufen, wenn guestId noch nicht gesetzt ist und noch nicht erstellt wurde
+        if (isGuest && !userCreated) {
             const storedGuestId = localStorage.getItem('guestId')
             const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 
@@ -53,22 +68,25 @@ function Game() {
                 localStorage.setItem('guestId', newGuestId)
                 setGuestId(newGuestId)
 
-                // Gast in der DB anlegen
                 fetch(`${API_URL}/api/users`, {
                     method: 'POST',
                     headers: {'Content-Type': 'application/json'},
                     body: JSON.stringify({
-                        id: newGuestId, // NEW: Gast-ID
+                        id: newGuestId,
+                        email: '',
                         username: `Guest-${Math.floor(Math.random() * 10000)}`
                     }),
-                }).catch(error => {
+                })
+                .then(() => setUserCreated(true))
+                .catch(error => {
                     console.error('Error creating guest user:', error)
                 })
             } else {
                 setGuestId(storedGuestId)
+                setUserCreated(true)
             }
         }
-    }, [navigate, isGuest])
+    }, [user, isGuest, navigate, userCreated])
 
     useEffect(() => {
         fetchLobbies()

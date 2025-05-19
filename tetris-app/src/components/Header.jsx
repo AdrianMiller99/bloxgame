@@ -55,6 +55,9 @@ function Header({ user }) {
             <Link to="/profile" onClick={() => setIsMenuOpen(false)}>
               Profile
             </Link>
+            <Link to="/scores" onClick={() => setIsMenuOpen(false)}>
+              Scores
+            </Link>
             <Link to="/settings" onClick={() => setIsMenuOpen(false)}>
               Settings
             </Link>
