@@ -6,8 +6,15 @@ import '../styles/Scores.css'
 const API_URL = import.meta.env.VITE_API_URL
 
 function getDisplayName(user, currentUserId, idFromScore) {
-  if ((user && String(user.id) === String(currentUserId)) || String(idFromScore) === String(currentUserId)) return 'Du';
-  if (user && user.email) return user.email.split('@')[0];
+  if ((user && String(user.id) === String(currentUserId)) || String(idFromScore) === String(currentUserId)) {
+    return 'Du';
+  }
+  if (user && user.username) {
+    return user.username;
+  }
+  if (user && user.email) {
+    return user.email.split('@')[0];
+  }
   if (user && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(user.id)) {
     return 'Gast';
   }
@@ -34,16 +41,24 @@ function Scores({ user }) {
   const [userMap, setUserMap] = useState({})
   const PAGE_SIZE = 10
 
-  // Hilfsfunktion: Userdaten für alle IDs holen
   const fetchUserInfos = async (ids) => {
     if (!ids.length) return {}
     const { data, error } = await supabase
       .from('users')
-      .select('id, email')
+      .select('id, email, username')
       .in('id', ids)
-    if (error) return {}
+    if (error) {
+      console.error('Error fetching user infos:', error)
+      return {}
+    }
     const map = {}
-    data.forEach(u => { map[u.id] = u })
+    data.forEach(u => { 
+      map[u.id] = {
+        id: u.id,
+        email: u.email || '',
+        username: u.username || (u.email ? u.email.split('@')[0] : 'Gast')
+      }
+    })
     return map
   }
 
@@ -80,7 +95,11 @@ function Scores({ user }) {
       let map = await fetchUserInfos(uniqueIds)
       // Eigene User-Info ergänzen, falls nicht vorhanden
       if (uid && user && !map[uid]) {
-        map[uid] = { id: uid, email: user.email, user_metadata: user.user_metadata }
+        map[uid] = { 
+          id: uid, 
+          email: user.email || '', 
+          username: user.email ? user.email.split('@')[0] : 'Gast'
+        }
       }
       setUserMap(map)
       setLoading(false)

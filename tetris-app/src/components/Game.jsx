@@ -18,29 +18,40 @@ function Game({ user }) {
     const [lobbies, setLobbies] = useState([])
     const [loading, setLoading] = useState(true)
     const [gameId, setGameId] = useState(null)
+    const [userCreated, setUserCreated] = useState(false)
 
     useEffect(() => {
-        // Get current user data
+        console.log('useEffect triggered', { user, isGuest });
         if (!user && !isGuest) {
             navigate('/login')
-        } else if (user) {
-            setIsGuest(false)
+            return
+        }
 
-            // Ensure user record exists
+        // User-API nur aufrufen, wenn user wirklich da ist und noch nicht erstellt wurde
+        if (user && user.id && user.email && !userCreated) {
+            setIsGuest(false)
+            const userData = {
+                id: user.id,
+                email: user.email || user.user_metadata?.email || '',
+                username: user.email ? user.email.split('@')[0] : (user.user_metadata?.name || `User-${user.id.substring(0, 8)}`)
+            };
+            console.log('Sending user data to API:', userData);
+
             fetch(`${API_URL}/api/users`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
                 },
-                body: JSON.stringify({
-                    id: user.id,
-                    username: user.email || user.user_metadata?.name
-                }),
-            }).catch(error => {
+                body: JSON.stringify(userData),
+            })
+            .then(() => setUserCreated(true))
+            .catch(error => {
                 console.error('Error ensuring user record exists:', error)
             })
         }
-        if (isGuest) {
+
+        // Gast-API nur aufrufen, wenn guestId noch nicht gesetzt ist und noch nicht erstellt wurde
+        if (isGuest && !userCreated) {
             const storedGuestId = localStorage.getItem('guestId')
             const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 
@@ -49,22 +60,25 @@ function Game({ user }) {
                 localStorage.setItem('guestId', newGuestId)
                 setGuestId(newGuestId)
 
-                // Gast in der DB anlegen
                 fetch(`${API_URL}/api/users`, {
                     method: 'POST',
                     headers: {'Content-Type': 'application/json'},
                     body: JSON.stringify({
-                        id: newGuestId, // NEW: Gast-ID
+                        id: newGuestId,
+                        email: '',
                         username: `Guest-${Math.floor(Math.random() * 10000)}`
                     }),
-                }).catch(error => {
+                })
+                .then(() => setUserCreated(true))
+                .catch(error => {
                     console.error('Error creating guest user:', error)
                 })
             } else {
                 setGuestId(storedGuestId)
+                setUserCreated(true)
             }
         }
-    }, [navigate, isGuest, user])
+    }, [user, isGuest, navigate, userCreated])
 
     useEffect(() => {
         fetchLobbies()

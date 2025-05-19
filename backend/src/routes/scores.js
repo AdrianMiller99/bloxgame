@@ -47,21 +47,5 @@ router.get('/user/:userId', async (req, res) => {
   }
 })
 
-async function saveScore({ user1_id, user2_id, score, lines_cleared, lobby_id }) {
-  const { data, error } = await supabase
-    .from('game_scores')
-    .insert([{
-      user1_id,
-      user2_id,
-      score,
-      lines_cleared,
-      lobby_id
-    }]);
-  if (error) {
-    console.error('Fehler beim Speichern des Scores:', error);
-    return false;
-  }
-  return true;
-}
 
 export default router 

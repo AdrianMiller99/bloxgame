@@ -1,6 +1,5 @@
 import { v4 as uuidv4 } from 'uuid'
 import { supabase } from '../lib/supabase.js'
-import { saveScore } from '../routes/scores.js'
 
 class GameService {
   constructor() {
