@@ -1,4 +1,4 @@
-import { BrowserRouter as Router, Routes, Route, useNavigate } from 'react-router-dom'
+import { BrowserRouter as Router, Routes, Route, useNavigate, useLocation } from 'react-router-dom'
 import { useEffect, useState } from 'react'
 import { supabase } from './lib/supabase'
 import './App.css'
@@ -57,6 +57,7 @@ function Home({ user }) {
 
 function App() {
   const [session, setSession] = useState(null)
+  const location = useLocation();
 
   useEffect(() => {
     // Log Supabase configuration
@@ -80,9 +81,13 @@ function App() {
     return () => subscription.unsubscribe()
   }, [])
 
+  // Header nur anzeigen, wenn nicht auf Home oder Login
+  const hideHeaderRoutes = ['/', '/login'];
+  const showHeader = !hideHeaderRoutes.includes(location.pathname);
+
   return (
-    <Router>
-      <Header user={session?.user} />
+    <>
+      {showHeader && <Header user={session?.user} />}
       <Routes>
         <Route path="/" element={<Home user={session?.user} />} />
         <Route path="/login" element={<Login />} />
@@ -92,7 +97,7 @@ function App() {
         <Route path="/profile" element={<Profile user={session?.user} />} />
         {/* Add protected routes here */}
       </Routes>
-    </Router>
+    </>
   )
 }
 
