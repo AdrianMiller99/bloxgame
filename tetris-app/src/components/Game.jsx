@@ -30,24 +30,32 @@ function Game({ user }) {
         // User-API nur aufrufen, wenn user wirklich da ist und noch nicht erstellt wurde
         if (user && user.id && user.email && !userCreated) {
             setIsGuest(false)
-            const userData = {
-                id: user.id,
-                email: user.email || user.user_metadata?.email || '',
-                username: user.email ? user.email.split('@')[0] : (user.user_metadata?.name || `User-${user.id.substring(0, 8)}`)
-            };
-            console.log('Sending user data to API:', userData);
-
-            fetch(`${API_URL}/api/users`, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify(userData),
-            })
-            .then(() => setUserCreated(true))
-            .catch(error => {
-                console.error('Error ensuring user record exists:', error)
-            })
+            // Prüfe, ob User schon existiert
+            fetch(`${API_URL}/api/users/${user.id}`)
+                .then(res => {
+                    if (res.status === 404) {
+                        // Nur dann anlegen!
+                        const userData = {
+                            id: user.id,
+                            email: user.email || user.user_metadata?.email || '',
+                            username: user.email ? user.email.split('@')[0] : (user.user_metadata?.name || `User-${user.id.substring(0, 8)}`)
+                        };
+                        console.log('Creating user in API:', userData);
+                        fetch(`${API_URL}/api/users`, {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                            },
+                            body: JSON.stringify(userData),
+                        })
+                        .then(() => setUserCreated(true))
+                        .catch(error => {
+                            console.error('Error ensuring user record exists:', error)
+                        })
+                    } else {
+                        setUserCreated(true)
+                    }
+                })
         }
 
         // Gast-API nur aufrufen, wenn guestId noch nicht gesetzt ist und noch nicht erstellt wurde
