@@ -5,11 +5,28 @@ import { supabase } from '../lib/supabase'
 import '../styles/Header.css'
 import PropTypes from 'prop-types'
 
-function Header({ user }) {
+function Header({ isGuest = false }) {
   const [isMenuOpen, setIsMenuOpen] = useState(false)
   const menuRef = useRef(null)
   const buttonRef = useRef(null)
   const navigate = useNavigate()
+  const [user, setUser] = useState(null)
+
+  useEffect(() => {
+    // Get initial session
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setUser(session?.user || null)
+    })
+
+    // Listen for auth changes
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUser(session?.user || null)
+    })
+
+    return () => subscription.unsubscribe()
+  }, [])
 
   useEffect(() => {
     const handleClickOutside = (event) => {
@@ -28,11 +45,21 @@ function Header({ user }) {
 
   const handleLogout = async () => {
     try {
-      const { error } = await supabase.auth.signOut()
-      if (error) throw error
+      // Clear local state first
+      setUser(null)
+      setIsMenuOpen(false)
+      
+      // Attempt to sign out
+      await supabase.auth.signOut()
+      
+      // Navigate to login page
       navigate('/')
     } catch (error) {
-      console.error('Error logging out:', error.message)
+      console.error('Error during logout:', error)
+      // Even if there's an error, ensure we're logged out locally
+      setUser(null)
+      setIsMenuOpen(false)
+      navigate('/')
     }
   }
 
@@ -47,7 +74,7 @@ function Header({ user }) {
           className="profile-button" 
           onClick={() => setIsMenuOpen(!isMenuOpen)}
         >
-          <Avatar src={user?.user_metadata?.avatar_url} />
+          <Avatar src={user?.user_metadata?.avatar_url} isGuest={isGuest} />
         </button>
         
         {isMenuOpen && (
@@ -72,7 +99,7 @@ function Header({ user }) {
 }
 
 Header.propTypes = {
-  user: PropTypes.object
+  isGuest: PropTypes.bool
 }
 
 export default Header 

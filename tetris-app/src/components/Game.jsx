@@ -21,15 +21,17 @@ function Game({ user }) {
     const [userCreated, setUserCreated] = useState(false)
 
     useEffect(() => {
-        console.log('useEffect triggered', { user, isGuest });
+        console.log('Game component mounted with user:', user);
+        
+        // Wenn kein User und kein Guest, zurück zur Login-Seite
         if (!user && !isGuest) {
-            navigate('/login')
-            return
+            navigate('/login');
+            return;
         }
 
         // User-API nur aufrufen, wenn user wirklich da ist und noch nicht erstellt wurde
-        if (user && user.id && user.email && !userCreated) {
-            setIsGuest(false)
+        if (user && !userCreated) {
+            setIsGuest(false);
             // Prüfe, ob User schon existiert
             fetch(`${API_URL}/api/users/${user.id}`)
                 .then(res => {
@@ -97,28 +99,31 @@ function Game({ user }) {
     }, [])
 
     useEffect(() => {
-        // Subscribe to game updates
-        const channel = supabase
-            .channel('game_updates')
-            .on(
-                'postgres_changes',
-                {
-                    event: '*',
-                    schema: 'public',
-                    table: 'games',
-                    filter: `id=eq.${gameId}` // Replace with actual game ID
-                },
-                (payload) => {
-                    console.log('Game update:', payload)
-                    // Update your game state based on the payload
-                }
-            )
-            .subscribe()
+        // Subscribe to game updates only if we have a gameId and a session
+        if (gameId && (user || isGuest)) {
+            const channel = supabase
+                .channel('game_updates')
+                .on(
+                    'postgres_changes',
+                    {
+                        event: '*',
+                        schema: 'public',
+                        table: 'games',
+                        filter: `id=eq.${gameId}`
+                    },
+                    (payload) => {
+                        console.log('Game update:', payload)
+                    }
+                )
+                .subscribe((status) => {
+                    console.log('Subscription status:', status)
+                })
 
-        return () => {
-            supabase.removeChannel(channel)
+            return () => {
+                supabase.removeChannel(channel)
+            }
         }
-    }, [gameId])
+    }, [gameId, user, isGuest])
 
     const fetchLobbies = async () => {
         try {

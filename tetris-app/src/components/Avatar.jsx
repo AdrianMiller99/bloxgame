@@ -1,10 +1,10 @@
 import PropTypes from 'prop-types'
 
-function Avatar({ src, size = 40 }) {
+function Avatar({ src, size = 40, isGuest = false }) {
   return (
     <img
       src={src || '/avatar.svg'}
-      alt="Profile"
+      alt={isGuest ? "Guest Profile" : "Profile"}
       style={{
         width: size,
         height: size,
@@ -17,7 +17,8 @@ function Avatar({ src, size = 40 }) {
 
 Avatar.propTypes = {
   src: PropTypes.string,
-  size: PropTypes.number
+  size: PropTypes.number,
+  isGuest: PropTypes.bool
 }
 
 export default Avatar 

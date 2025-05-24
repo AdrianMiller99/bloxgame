@@ -57,6 +57,7 @@ function Home({ user }) {
 
 function App() {
   const [session, setSession] = useState(null)
+  const [loading, setLoading] = useState(true)
   const location = useLocation();
 
   useEffect(() => {
@@ -65,17 +66,37 @@ function App() {
     console.log('Current origin:', window.location.origin)
     
     // Get initial session
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      console.log('Initial session:', session)
-      setSession(session)
-    })
+    const initializeSession = async () => {
+      try {
+        setLoading(true)
+        const { data: { session }, error } = await supabase.auth.getSession()
+        if (error) {
+          console.error('Error getting session:', error);
+          return;
+        }
+        console.log('Initial session:', session)
+        if (session) {
+          setSession(session)
+        }
+      } catch (error) {
+        console.error('Error in initializeSession:', error)
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    initializeSession()
 
     // Listen for auth changes
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
+    } = supabase.auth.onAuthStateChange(async (_event, session) => {
       console.log('Auth state changed:', _event, session)
-      setSession(session)
+      if (session) {
+        setSession(session)
+      } else {
+        setSession(null)
+      }
     })
 
     return () => subscription.unsubscribe()
@@ -84,6 +105,10 @@ function App() {
   // Header nur anzeigen, wenn nicht auf Home oder Login
   const hideHeaderRoutes = ['/', '/login'];
   const showHeader = !hideHeaderRoutes.includes(location.pathname);
+
+  if (loading) {
+    return <div>Loading...</div>
+  }
 
   return (
     <>
@@ -95,7 +120,6 @@ function App() {
         <Route path="/lobby/:lobbyId" element={<LobbyView user={session?.user} />} />
         <Route path="/scores" element={<Scores user={session?.user} />} />
         <Route path="/profile" element={<Profile user={session?.user} />} />
-        {/* Add protected routes here */}
       </Routes>
     </>
   )

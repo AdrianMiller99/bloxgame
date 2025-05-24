@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabase'
 import Header from './Header'
 import '../styles/Scores.css'
 
+
 const API_URL = import.meta.env.VITE_API_URL
 
 function getDisplayName(user, currentUserId, idFromScore) {
