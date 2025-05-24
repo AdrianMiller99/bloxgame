@@ -1,4 +1,4 @@
-import { BrowserRouter as Router, Routes, Route, useNavigate, useLocation } from 'react-router-dom'
+import { BrowserRouter as Router, Routes, Route, useNavigate, useLocation, Navigate } from 'react-router-dom'
 import { useEffect, useState } from 'react'
 import { supabase } from './lib/supabase'
 import './App.css'
@@ -102,17 +102,19 @@ function App() {
     return () => subscription.unsubscribe()
   }, [])
 
-  // Header nur anzeigen, wenn nicht auf Home oder Login
-  const hideHeaderRoutes = ['/', '/login'];
-  const showHeader = !hideHeaderRoutes.includes(location.pathname);
-
   if (loading) {
     return <div>Loading...</div>
   }
 
+  // Header nur anzeigen, wenn wir auf einer geschützten Route sind und NICHT auf / oder /login
+  const isPublicRoute = ['/', '/login'].includes(location.pathname);
+  const isProtectedRoute = ['/game', '/lobby', '/scores', '/profile'].some(route => 
+    location.pathname.startsWith(route)
+  );
+
   return (
     <>
-      {showHeader && <Header user={session?.user} />}
+      {!isPublicRoute && isProtectedRoute && <Header user={session?.user} />}
       <Routes>
         <Route path="/" element={<Home user={session?.user} />} />
         <Route path="/login" element={<Login />} />
@@ -120,6 +122,7 @@ function App() {
         <Route path="/lobby/:lobbyId" element={<LobbyView user={session?.user} />} />
         <Route path="/scores" element={<Scores user={session?.user} />} />
         <Route path="/profile" element={<Profile user={session?.user} />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </>
   )
