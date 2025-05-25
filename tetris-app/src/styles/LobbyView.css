@@ -175,6 +175,7 @@
   max-width: 200px;
   margin-left: auto;
   display: inline-block;
+  height: 48px;
 }
 
 .button.danger:hover {
@@ -191,8 +192,8 @@
   font-size: 1rem;
   width: auto;
   min-width: 120px;
-  max-width: 200px;
   display: inline-block;
+  height: 48px;
 }
 
 .button.secondary:hover {
@@ -225,4 +226,56 @@
     overflow-y: auto;
     max-height: calc(100vh - 64px);
   }
+}
+
+.control-scheme-selection {
+  margin-top: 1.5rem;
+  padding: 1rem;
+  background-color: #333;
+  border-radius: 8px;
+}
+
+.control-scheme-selection h3 {
+  color: #ffffff;
+  margin: 0 0 1rem 0;
+  font-size: 1.2rem;
+}
+
+.control-buttons {
+  display: flex;
+  width: 100%;
+  gap: 12px;
+  align-items: stretch;
+}
+
+.control-buttons button {
+  flex: 1 1 0;
+  min-width: 0;
+  box-sizing: border-box;
+  text-align: center;
+  padding: 0 0;
+  font-size: 1rem;
+  border-radius: 6px;
+  border: 1px solid #6366f1;
+  background: #22232b;
+  color: #fff;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s;
+  white-space: normal;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.control-buttons button.selected {
+  background: #6366f1;
+  color: #fff;
+  border: 1px solid #6366f1;
+}
+
+.control-buttons button:disabled {
+  background: #444;
+  color: #bbb;
+  cursor: not-allowed;
 }
