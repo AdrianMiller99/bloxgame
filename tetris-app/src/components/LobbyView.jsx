@@ -12,6 +12,7 @@ function LobbyView({ user }) {
   const [isPlayer1, setIsPlayer1] = useState(false)
   const [player1Name, setPlayer1Name] = useState('')
   const [player2Name, setPlayer2Name] = useState('')
+  const [isJoining, setIsJoining] = useState(false)
 
   const handleLeaveLobby = async () => {
     try {
@@ -38,7 +39,83 @@ function LobbyView({ user }) {
     }
   }
 
+  const handleCopyInviteLink = () => {
+    // Use the current origin instead of window.location.origin
+    const isLocalhost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+    const inviteOrigin = isLocalhost ? 'http://localhost:5173' : window.location.origin;
+    const inviteUrl = `${inviteOrigin}/lobby/${lobbyId}?invite=true`;
+    
+    console.log('Copying invite link:', {
+      isLocalhost,
+      inviteOrigin,
+      inviteUrl,
+      currentOrigin: window.location.origin
+    });
+
+    navigator.clipboard.writeText(inviteUrl)
+      .then(() => {
+        alert('Invite link copied to clipboard!')
+      })
+      .catch((error) => {
+        console.error('Error copying to clipboard:', error)
+        alert('Failed to copy invite link. Please try again.')
+      })
+  }
+
+  const joinLobby = async () => {
+    if (!user?.id || isJoining) return
+
+    try {
+      setIsJoining(true)
+      const response = await fetch(`${import.meta.env.VITE_API_URL}/api/lobbies/${lobbyId}/join`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          playerId: user.id
+        }),
+      })
+
+      if (!response.ok) {
+        const errorData = await response.json()
+        throw new Error(errorData.error || 'Failed to join lobby')
+      }
+
+      // Refresh lobby data after joining
+      const { data: lobbyData, error } = await supabase
+        .from('lobbies')
+        .select('*')
+        .eq('id', lobbyId)
+        .single()
+
+      if (error) throw error
+      setLobby(lobbyData)
+    } catch (error) {
+      console.error('Error joining lobby:', error)
+      alert(error.message)
+      navigate('/game')
+    } finally {
+      setIsJoining(false)
+    }
+  }
+
   useEffect(() => {
+    // Redirect to login if not authenticated
+    if (!user) {
+      console.log('LobbyView Redirect to Login:', {
+        currentPath: location.pathname,
+        currentOrigin: window.location.origin,
+        currentHostname: window.location.hostname,
+        returnTo: location.pathname
+      });
+      navigate('/login', { 
+        state: { returnTo: location.pathname },
+        search: `?returnTo=${encodeURIComponent(location.pathname)}`
+      });
+      return;
+    }
+
     // Subscribe to lobby updates using broadcast channel
     const channel = supabase
       .channel(`lobby_${lobbyId}`)
@@ -182,7 +259,13 @@ function LobbyView({ user }) {
       }
       
       // Set player role
-      setIsPlayer1(lobbyData.host_id === user?.id)
+      const isHost = lobbyData.host_id === user?.id
+      setIsPlayer1(isHost)
+      
+      // If user is not the host and not player2, try to join the lobby
+      if (!isHost && lobbyData.player2_id !== user?.id) {
+        joinLobby()
+      }
       
       // Fetch player names
       if (lobbyData.host_id) {
@@ -259,12 +342,20 @@ function LobbyView({ user }) {
         <div className="lobby-info">
           <div className="lobby-header">
             <h2>{lobby.name}</h2>
-            <button 
-              className="button danger"
-              onClick={handleLeaveLobby}
-            >
-              Leave Lobby
-            </button>
+            <div className="lobby-actions">
+              <button 
+                className="button secondary"
+                onClick={handleCopyInviteLink}
+              >
+                Copy Invite Link
+              </button>
+              <button 
+                className="button danger"
+                onClick={handleLeaveLobby}
+              >
+                Leave Lobby
+              </button>
+            </div>
           </div>
           <div className="players">
             <div className="player">

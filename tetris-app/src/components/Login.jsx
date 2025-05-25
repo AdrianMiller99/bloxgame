@@ -1,7 +1,7 @@
 import '../styles/Login.css'
 import { supabase } from '../lib/supabase'
-import { useNavigate } from 'react-router-dom'
-import { useState } from 'react'
+import { useNavigate, useLocation, useSearchParams } from 'react-router-dom'
+import { useState, useEffect } from 'react'
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001'
 // Get the production URL from environment or use current origin
@@ -9,15 +9,50 @@ const REDIRECT_URL = import.meta.env.VITE_REDIRECT_URL || window.location.origin
 
 function Login() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const [searchParams] = useSearchParams();
   const [error, setError] = useState(null);
+  
+  // Get returnTo from URL params first, then location state, then default to /game
+  const returnTo = searchParams.get('returnTo') || location.state?.returnTo || '/game';
+  // Check if this login was triggered by an invite link
+  const isInvite = searchParams.get('invite') === 'true';
+
+  useEffect(() => {
+    // Check if we have a session
+    const checkSession = async () => {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (session) {
+        console.log('Session found, redirecting to:', returnTo);
+        navigate(returnTo, { replace: true });
+      }
+    };
+
+    checkSession();
+  }, [returnTo, navigate]);
 
   const handleOAuthLogin = async (provider) => {
     try {
       setError(null);
+      
+      // For invite links, always use the current origin to ensure proper redirect back
+      const effectiveRedirectUrl = isInvite ? window.location.origin : (REDIRECT_URL || window.location.origin);
+      
+      console.log('Starting OAuth Login:', {
+        provider,
+        returnTo,
+        effectiveRedirectUrl,
+        isInvite,
+        fullRedirectUrl: `${effectiveRedirectUrl}${returnTo}`
+      });
+
+      await supabase.auth.signOut();
+      
       const { error } = await supabase.auth.signInWithOAuth({
         provider,
         options: {
-          redirectTo: `${REDIRECT_URL}/game`
+          skipBrowserRedirect: false,
+          redirectTo: `${effectiveRedirectUrl}${returnTo}`
         }
       });
       
@@ -32,7 +67,7 @@ function Login() {
   const handleGithubLogin = () => handleOAuthLogin('github');
 
   const handleGuestLogin = () => {
-    navigate('/game', { replace: true, state: { isGuest: true } });
+    navigate(returnTo, { replace: true, state: { isGuest: true } });
   };
 
   return (
