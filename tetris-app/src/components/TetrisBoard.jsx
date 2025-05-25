@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useNavigate } from 'react-router-dom'
 import '../styles/TetrisBoard.css'
+import GameOverModal from './GameOverModal'
 
 function TetrisBoard({ gameId, playerId, isPlayer1, controlScheme }) {
   const [gameState, setGameState] = useState(null)
@@ -251,6 +252,12 @@ function TetrisBoard({ gameId, playerId, isPlayer1, controlScheme }) {
     return board
   }
 
+  const isGameOver = gameState && gameState.status === 'ended'
+
+  const handleReturnToLobbyBrowser = () => {
+    navigate('/game')
+  }
+
   return (
     <div className="tetris-board">
       <div className="game-board-container">
@@ -321,6 +328,13 @@ function TetrisBoard({ gameId, playerId, isPlayer1, controlScheme }) {
           </button>
         </div>
       </div>
+      {isGameOver && (
+        <GameOverModal
+          score={gameState.score}
+          onReturn={handleReturnToLobbyBrowser}
+          reason={gameState.end_reason}
+        />
+      )}
     </div>
   )
 }
