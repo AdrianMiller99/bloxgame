@@ -7,22 +7,22 @@ class GameService {
     this.fallIntervals = new Map()
   }
 
-  createGame(player1Id, player2Id, { originalHostId, originalGuestId }) {
+  createGame(player1Id, player2Id, options = {}) {
     const gameId = uuidv4()
     const game = {
       id: gameId,
       status: 'playing',
-      board: Array(20).fill().map(() => Array(10).fill(null)),
+      board: this.createEmptyBoard(),
       currentPiece: this.generatePiece(),
       nextPiece: this.generatePiece(),
       score: 0,
       player1Id,
       player2Id,
-      originalHostId,
-      originalGuestId,
       currentPlayerId: player1Id,
-      lastFallTime: Date.now(),
-      fallSpeed: 800 // Initial fall speed in milliseconds (start slightly faster)
+      originalHostId: options.originalHostId || player1Id,
+      originalGuestId: options.originalGuestId || player2Id,
+      controlScheme: options.controlScheme || 'movement',
+      fallSpeed: 1000
     }
     
     this.games.set(gameId, game)
@@ -79,7 +79,8 @@ class GameService {
           current_player_id: game.currentPlayerId,
           status: game.status,
           original_host_id: game.originalHostId,
-          original_guest_id: game.originalGuestId
+          original_guest_id: game.originalGuestId,
+          control_scheme: game.controlScheme
         })
         .eq('id', gameId)
         .select()
@@ -109,7 +110,8 @@ class GameService {
             player2_id: game.player2Id,
             current_player_id: game.currentPlayerId,
             original_host_id: game.originalHostId,
-            original_guest_id: game.originalGuestId
+            original_guest_id: game.originalGuestId,
+            control_scheme: game.controlScheme
           }
         })
       
@@ -265,9 +267,34 @@ class GameService {
     const game = this.games.get(gameId)
     if (!game || game.status !== 'playing') return null
 
-    // Only the original host can move left/right
-    if (game.originalHostId !== playerId) {
-      throw new Error('Only the original host can move pieces left/right')
+    console.log('Move piece request:', {
+      gameId,
+      playerId,
+      direction,
+      game: {
+        controlScheme: game.controlScheme,
+        originalHostId: game.originalHostId,
+        originalGuestId: game.originalGuestId
+      }
+    })
+
+    // Check if player has movement control based on control scheme
+    const hasMovementControl = (game.controlScheme === 'movement' && game.originalHostId === playerId) ||
+                             (game.controlScheme === 'rotation' && game.originalGuestId === playerId)
+
+    console.log('Movement control check:', {
+      hasMovementControl,
+      controlScheme: game.controlScheme,
+      isHost: game.originalHostId === playerId,
+      isGuest: game.originalGuestId === playerId,
+      gameControlScheme: game.controlScheme,
+      gameOriginalHostId: game.originalHostId,
+      gameOriginalGuestId: game.originalGuestId,
+      playerId
+    })
+
+    if (!hasMovementControl) {
+      throw new Error('You do not have movement control')
     }
 
     const newX = game.currentPiece.x + (direction === 'left' ? -1 : 1)
@@ -282,9 +309,29 @@ class GameService {
     const game = this.games.get(gameId)
     if (!game || game.status !== 'playing') return null
 
-    // Only the original guest can rotate
-    if (game.originalGuestId !== playerId) {
-      throw new Error('Only the original guest can rotate pieces')
+    console.log('Rotate piece request:', {
+      gameId,
+      playerId,
+      game: {
+        controlScheme: game.controlScheme,
+        originalHostId: game.originalHostId,
+        originalGuestId: game.originalGuestId
+      }
+    })
+
+    // Check if player has rotation control based on control scheme
+    const hasRotationControl = (game.controlScheme === 'rotation' && game.originalHostId === playerId) ||
+                             (game.controlScheme === 'movement' && game.originalGuestId === playerId)
+
+    console.log('Rotation control check:', {
+      hasRotationControl,
+      controlScheme: game.controlScheme,
+      isHost: game.originalHostId === playerId,
+      isGuest: game.originalGuestId === playerId
+    })
+
+    if (!hasRotationControl) {
+      throw new Error('You do not have rotation control')
     }
 
     const rotated = this.rotateMatrix(game.currentPiece.shape)
@@ -299,9 +346,29 @@ class GameService {
     const game = this.games.get(gameId)
     if (!game || game.status !== 'playing') return null
 
-    // Only the original guest can hard drop
-    if (game.originalGuestId !== playerId) {
-      throw new Error('Only the original guest can hard drop')
+    console.log('Hard drop request:', {
+      gameId,
+      playerId,
+      game: {
+        controlScheme: game.controlScheme,
+        originalHostId: game.originalHostId,
+        originalGuestId: game.originalGuestId
+      }
+    })
+
+    // Check if player has rotation control based on control scheme
+    const hasRotationControl = (game.controlScheme === 'rotation' && game.originalHostId === playerId) ||
+                             (game.controlScheme === 'movement' && game.originalGuestId === playerId)
+
+    console.log('Hard drop control check:', {
+      hasRotationControl,
+      controlScheme: game.controlScheme,
+      isHost: game.originalHostId === playerId,
+      isGuest: game.originalGuestId === playerId
+    })
+
+    if (!hasRotationControl) {
+      throw new Error('You do not have rotation control')
     }
 
     let newY = game.currentPiece.y
@@ -328,7 +395,7 @@ class GameService {
   }
 
   createEmptyBoard() {
-    return Array(20).fill().map(() => Array(10).fill(0))
+    return Array(20).fill().map(() => Array(10).fill(null))
   }
 
   generatePiece() {

@@ -13,6 +13,7 @@ function LobbyView({ user }) {
   const [player1Name, setPlayer1Name] = useState('')
   const [player2Name, setPlayer2Name] = useState('')
   const [isJoining, setIsJoining] = useState(false)
+  const [controlScheme, setControlScheme] = useState('movement') // 'movement' or 'rotation'
 
   const handleLeaveLobby = async () => {
     try {
@@ -97,6 +98,27 @@ function LobbyView({ user }) {
       navigate('/game')
     } finally {
       setIsJoining(false)
+    }
+  }
+
+  const handleControlSchemeChange = async (scheme) => {
+    if (!lobby || lobby.host_id !== user?.id) return
+
+    try {
+      const { data: updatedLobby, error } = await supabase
+        .from('lobbies')
+        .update({ control_scheme: scheme })
+        .eq('id', lobbyId)
+        .select()
+        .single()
+
+      if (error) throw error
+
+      setLobby(updatedLobby)
+      setControlScheme(scheme)
+    } catch (error) {
+      console.error('Error updating control scheme:', error)
+      alert('Failed to update control scheme')
     }
   }
 
@@ -365,6 +387,25 @@ function LobbyView({ user }) {
               <span>Player 2: {lobby.player2_id === user?.id ? 'You' : (lobby.player2_id ? player2Name : 'Waiting...')}</span>
             </div>
           </div>
+          {lobby.host_id === user?.id && (
+            <div className="control-scheme-selection">
+              <h3>Select Control Scheme</h3>
+              <div className="control-buttons">
+                <button
+                  className={`button ${controlScheme === 'movement' ? 'primary' : 'secondary'}`}
+                  onClick={() => handleControlSchemeChange('movement')}
+                >
+                  Left/Right Movement
+                </button>
+                <button
+                  className={`button ${controlScheme === 'rotation' ? 'primary' : 'secondary'}`}
+                  onClick={() => handleControlSchemeChange('rotation')}
+                >
+                  Rotation + Hard Drop
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       )}
 
@@ -373,6 +414,7 @@ function LobbyView({ user }) {
           gameId={gameId}
           playerId={user?.id}
           isPlayer1={isPlayer1}
+          controlScheme={lobby?.control_scheme || 'movement'}
         />
       ) : (
         <div className="game-controls">

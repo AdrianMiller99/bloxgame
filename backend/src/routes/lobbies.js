@@ -61,7 +61,8 @@ router.post('/', async (req, res) => {
         name,
         password,
         is_active: true,
-        created_at: new Date().toISOString()
+        created_at: new Date().toISOString(),
+        control_scheme: 'movement' // Default control scheme
       }])
       .select()
       .single()

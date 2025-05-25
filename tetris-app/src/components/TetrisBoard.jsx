@@ -3,7 +3,7 @@ import { supabase } from '../lib/supabase'
 import { useNavigate } from 'react-router-dom'
 import '../styles/TetrisBoard.css'
 
-function TetrisBoard({ gameId, playerId, isPlayer1 }) {
+function TetrisBoard({ gameId, playerId, isPlayer1, controlScheme }) {
   const [gameState, setGameState] = useState(null)
   const navigate = useNavigate()
 
@@ -44,141 +44,62 @@ function TetrisBoard({ gameId, playerId, isPlayer1 }) {
     }
   }, [gameId])
 
-  const handleKeyPress = async (event) => {
-    if (!gameState) return
-
-    console.log('Current game state:', gameState)
-    console.log('Player ID:', playerId)
-    console.log('Original host ID:', gameState.original_host_id)
-    console.log('Original guest ID:', gameState.original_guest_id)
-
-    const isOriginalHost = gameState.original_host_id === playerId
-    const isOriginalGuest = gameState.original_guest_id === playerId
-
-    console.log('Is original host:', isOriginalHost)
-    console.log('Is original guest:', isOriginalGuest)
-
-    switch (event.key) {
-      case 'ArrowLeft':
-      case 'ArrowRight':
-        if (isOriginalHost) {
-          // Only original host can move left/right
-          try {
-            console.log('Sending move request:', {
-              gameId,
-              playerId,
-              direction: event.key === 'ArrowLeft' ? 'left' : 'right'
-            })
-            
-            const response = await fetch(`${import.meta.env.VITE_API_URL}/api/games/${gameId}/move`, {
-              method: 'POST',
-              headers: {
-                'Content-Type': 'application/json',
-              },
-              body: JSON.stringify({
-                playerId,
-                direction: event.key === 'ArrowLeft' ? 'left' : 'right'
-              }),
-            })
-            
-            const responseText = await response.text()
-            console.log('Move response:', responseText)
-            
-            if (!response.ok) {
-              try {
-                const errorData = JSON.parse(responseText)
-                throw new Error(errorData.error || 'Failed to move piece')
-              } catch (parseError) {
-                console.error('Error parsing error response:', parseError)
-                throw new Error(`Failed to move piece: ${responseText}`)
-              }
-            }
-          } catch (error) {
-            console.error('Error moving piece:', error)
-          }
-        }
-        break
-      case 'ArrowUp':
-        if (isOriginalGuest) {
-          // Only original guest can rotate
-          try {
-            console.log('Sending rotate request:', {
-              gameId,
-              playerId
-            })
-            
-            const response = await fetch(`${import.meta.env.VITE_API_URL}/api/games/${gameId}/rotate`, {
-              method: 'POST',
-              headers: {
-                'Content-Type': 'application/json',
-              },
-              body: JSON.stringify({
-                playerId
-              }),
-            })
-            
-            const responseText = await response.text()
-            console.log('Rotate response:', responseText)
-            
-            if (!response.ok) {
-              try {
-                const errorData = JSON.parse(responseText)
-                throw new Error(errorData.error || 'Failed to rotate piece')
-              } catch (parseError) {
-                console.error('Error parsing error response:', parseError)
-                throw new Error(`Failed to rotate piece: ${responseText}`)
-              }
-            }
-          } catch (error) {
-            console.error('Error rotating piece:', error)
-          }
-        }
-        break
-      case ' ':
-        if (isOriginalGuest) {
-          // Only original guest can hard drop
-          try {
-            console.log('Sending hard drop request:', {
-              gameId,
-              playerId
-            })
-            
-            const response = await fetch(`${import.meta.env.VITE_API_URL}/api/games/${gameId}/hard-drop`, {
-              method: 'POST',
-              headers: {
-                'Content-Type': 'application/json',
-              },
-              body: JSON.stringify({
-                playerId
-              }),
-            })
-            
-            const responseText = await response.text()
-            console.log('Hard drop response:', responseText)
-            
-            if (!response.ok) {
-              try {
-                const errorData = JSON.parse(responseText)
-                throw new Error(errorData.error || 'Failed to hard drop piece')
-              } catch (parseError) {
-                console.error('Error parsing error response:', parseError)
-                throw new Error(`Failed to hard drop piece: ${responseText}`)
-              }
-            }
-          } catch (error) {
-            console.error('Error hard dropping piece:', error)
-          }
-        }
-        break
-      default:
-        break
-    }
-  }
-
   useEffect(() => {
+    const handleKeyPress = async (event) => {
+      if (!gameState || gameState.status !== 'playing') return
+
+      // Determine which controls to use based on control scheme and player role
+      const isMovementPlayer = (controlScheme === 'movement' && isPlayer1) || 
+                             (controlScheme === 'rotation' && !isPlayer1)
+      const isRotationPlayer = (controlScheme === 'rotation' && isPlayer1) || 
+                             (controlScheme === 'movement' && !isPlayer1)
+
+      console.log('Control state:', {
+        controlScheme,
+        isPlayer1,
+        isMovementPlayer,
+        isRotationPlayer,
+        playerId,
+        gameState: {
+          originalHostId: gameState.original_host_id,
+          originalGuestId: gameState.original_guest_id,
+          currentPlayerId: gameState.current_player_id
+        }
+      })
+
+      switch (event.key) {
+        case 'ArrowLeft':
+          if (isMovementPlayer) {
+            event.preventDefault()
+            await movePiece('left')
+          }
+          break
+        case 'ArrowRight':
+          if (isMovementPlayer) {
+            event.preventDefault()
+            await movePiece('right')
+          }
+          break
+        case 'ArrowUp':
+          if (isRotationPlayer) {
+            event.preventDefault()
+            await rotatePiece()
+          }
+          break
+        case ' ':
+          if (isRotationPlayer) {
+            event.preventDefault()
+            await hardDrop()
+          }
+          break
+        default:
+          break
+      }
+    }
+
     window.addEventListener('keydown', handleKeyPress)
     return () => window.removeEventListener('keydown', handleKeyPress)
-  }, [gameState, playerId])
+  }, [gameState, playerId, isPlayer1, controlScheme])
 
   const handleLeaveGame = async () => {
     try {
@@ -202,6 +123,93 @@ function TetrisBoard({ gameId, playerId, isPlayer1 }) {
     } catch (error) {
       console.error('Error leaving game:', error)
       alert(error.message)
+    }
+  }
+
+  const movePiece = async (direction) => {
+    try {
+      console.log('Attempting to move piece:', {
+        direction,
+        playerId,
+        isPlayer1,
+        controlScheme,
+        gameState: {
+          originalHostId: gameState.original_host_id,
+          originalGuestId: gameState.original_guest_id,
+          currentPlayerId: gameState.current_player_id
+        }
+      })
+
+      const response = await fetch(`${import.meta.env.VITE_API_URL}/api/games/${gameId}/move`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          playerId,
+          direction
+        }),
+      })
+
+      if (!response.ok) {
+        const errorData = await response.json()
+        throw new Error(errorData.error || 'Failed to move piece')
+      }
+    } catch (error) {
+      console.error('Error moving piece:', error)
+    }
+  }
+
+  const rotatePiece = async () => {
+    try {
+      console.log('Attempting to rotate piece:', {
+        playerId,
+        isPlayer1,
+        controlScheme,
+        gameState: {
+          originalHostId: gameState.original_host_id,
+          originalGuestId: gameState.original_guest_id,
+          currentPlayerId: gameState.current_player_id
+        }
+      })
+
+      const response = await fetch(`${import.meta.env.VITE_API_URL}/api/games/${gameId}/rotate`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          playerId
+        }),
+      })
+
+      if (!response.ok) {
+        const errorData = await response.json()
+        throw new Error(errorData.error || 'Failed to rotate piece')
+      }
+    } catch (error) {
+      console.error('Error rotating piece:', error)
+    }
+  }
+
+  const hardDrop = async () => {
+    try {
+      const response = await fetch(`${import.meta.env.VITE_API_URL}/api/games/${gameId}/hard-drop`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          playerId
+        }),
+      })
+
+      if (!response.ok) {
+        const errorData = await response.json()
+        throw new Error(errorData.error || 'Failed to hard drop piece')
+      }
+    } catch (error) {
+      console.error('Error hard dropping piece:', error)
     }
   }
 
@@ -288,7 +296,13 @@ function TetrisBoard({ gameId, playerId, isPlayer1 }) {
         <div className="game-info">
           <div className="score">Score: {gameState.score}</div>
           <div className="player-info">
-            {isOriginalHost ? "You control movement (←/→)" : isOriginalGuest ? "You control rotation (↑) and hard drop (Space)" : "You have no controls"}
+            {controlScheme === 'movement' && isPlayer1 ? 
+              "You control movement (←/→)" : 
+              controlScheme === 'rotation' && isPlayer1 ? 
+                "You control rotation (↑) and hard drop (Space)" :
+                controlScheme === 'movement' && !isPlayer1 ?
+                  "You control rotation (↑) and hard drop (Space)" :
+                  "You control movement (←/→)"}
           </div>
           <button 
             className="button danger"
