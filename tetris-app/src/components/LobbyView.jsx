@@ -43,7 +43,7 @@ function LobbyView({ user }) {
     // Use the current origin instead of window.location.origin
     const isLocalhost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
     const inviteOrigin = isLocalhost ? 'http://localhost:5173' : window.location.origin;
-    const inviteUrl = `${inviteOrigin}/lobby/${lobbyId}`;
+    const inviteUrl = `${inviteOrigin}/lobby/${lobbyId}?invite=true`;
     
     console.log('Copying invite link:', {
       isLocalhost,

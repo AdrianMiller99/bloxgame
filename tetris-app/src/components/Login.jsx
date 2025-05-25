@@ -4,6 +4,8 @@ import { useNavigate, useLocation, useSearchParams } from 'react-router-dom'
 import { useState, useEffect } from 'react'
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001'
+// Get the production URL from environment or use current origin
+const REDIRECT_URL = import.meta.env.VITE_REDIRECT_URL || window.location.origin
 
 function Login() {
   const navigate = useNavigate();
@@ -13,6 +15,8 @@ function Login() {
   
   // Get returnTo from URL params first, then location state, then default to /game
   const returnTo = searchParams.get('returnTo') || location.state?.returnTo || '/game';
+  // Check if this login was triggered by an invite link
+  const isInvite = searchParams.get('invite') === 'true';
 
   useEffect(() => {
     // Check if we have a session
@@ -31,10 +35,15 @@ function Login() {
     try {
       setError(null);
       
+      // For invite links, always use the current origin to ensure proper redirect back
+      const effectiveRedirectUrl = isInvite ? window.location.origin : (REDIRECT_URL || window.location.origin);
+      
       console.log('Starting OAuth Login:', {
         provider,
         returnTo,
-        currentOrigin: window.location.origin
+        effectiveRedirectUrl,
+        isInvite,
+        fullRedirectUrl: `${effectiveRedirectUrl}${returnTo}`
       });
 
       await supabase.auth.signOut();
@@ -43,7 +52,7 @@ function Login() {
         provider,
         options: {
           skipBrowserRedirect: false,
-          redirectTo: `${window.location.origin}/login`
+          redirectTo: `${effectiveRedirectUrl}${returnTo}`
         }
       });
       

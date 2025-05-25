@@ -17,9 +17,7 @@ export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
     autoRefreshToken: true,
     persistSession: true,
     detectSessionInUrl: true,
-    flowType: 'implicit',
-    // Use the current origin for redirects, which will handle both development and production
-    redirectTo: `${currentOrigin}/login`
+    flowType: 'implicit'
   },
   realtime: {
     params: {
