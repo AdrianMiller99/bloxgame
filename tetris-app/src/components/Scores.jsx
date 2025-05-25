@@ -117,63 +117,82 @@ function Scores({ user }) {
   return (
     <div>
       <Header user={user} />
-      <div className="scores-container" style={{paddingTop: 40}}>
-        <h2 style={{marginBottom: 16}}>Score Übersicht</h2>
-        <div className="tabs">
-          <button 
-            className={activeTab === 'global' ? 'active' : ''} 
-            onClick={() => setActiveTab('global')}
-          >
-            Global
-          </button>
-          <button 
-            className={activeTab === 'user' ? 'active' : ''} 
-            onClick={() => setActiveTab('user')}
-          >
-            My Scores
-          </button>
-        </div>
-        {loading ? <p>Loading...</p> : (
-          <>
-            <table className="scores-table">
-              <thead>
-                <tr>
-                  <th>Score</th>
-                  <th>Lines Cleared</th>
-                  <th>User 1</th>
-                  <th>User 2</th>
-                  <th>Date</th>
-                </tr>
-              </thead>
-              <tbody>
-                {(activeTab === 'global' ? globalScores : userScores).map((score) => (
-                  <tr key={score.id}>
-                    <td>{score.score}</td>
-                    <td>{score.lines_cleared}</td>
-                    <td>{getDisplayName(userMap[score.user1_id], user?.id, score.user1_id)}</td>
-                    <td>{getDisplayName(userMap[score.user2_id], user?.id, score.user2_id)}</td>
-                    <td>{formatDate(score.created_at)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            <div className="pagination">
-              {activeTab === 'global' ? (
-                <>
-                  <button className="button secondary" onClick={handleGlobalPrev} disabled={globalPage === 1}>Vorherige</button>
-                  <span style={{margin: '0 12px'}}>Seite {globalPage} / {Math.ceil(globalTotal / PAGE_SIZE) || 1}</span>
-                  <button className="button secondary" onClick={handleGlobalNext} disabled={globalPage * PAGE_SIZE >= globalTotal}>Nächste</button>
-                </>
-              ) : (
-                <>
-                  <button className="button secondary" onClick={handleUserPrev} disabled={userPage === 1}>Vorherige</button>
-                  <span style={{margin: '0 12px'}}>Seite {userPage} / {Math.ceil(userTotal / PAGE_SIZE) || 1}</span>
-                  <button className="button secondary" onClick={handleUserNext} disabled={userPage * PAGE_SIZE >= userTotal}>Nächste</button>
-                </>
+      <div className="scores-container">
+        <div className="scores-content">
+          <h2 style={{marginBottom: 16}}>Score Übersicht</h2>
+          {user && userScores.length > 0 && (
+          <div className="personal-highscore">
+            <span>
+            <h4 className="label">Highscore: </h4>
+            <h4 className="score">{userScores[0].score}</h4>
+            </span>
+            <span>
+            <h4 className="label">With: </h4>
+            <h4 className="score">{getDisplayName(userMap[userScores[0].user1_id === user.id ? userScores[0].user2_id : userScores[0].user1_id], user.id, userScores[0].user1_id === user.id ? userScores[0].user2_id : userScores[0].user1_id)}</h4>
+            </span>
+            <span>
+              {globalScores.findIndex(s => s.id === userScores[0].id) !== -1 && (
+              <h4 className="rank">Rank {globalScores.findIndex(s => s.id === userScores[0].id) + 1} Global</h4>
               )}
-            </div>
+            </span>
+
+          </div>
+          )}
+
+          <div className="tabs">
+          <button 
+          className={activeTab === 'global' ? 'active' : ''} 
+          onClick={() => setActiveTab('global')}
+          >
+          Global
+          </button>
+          <button 
+          className={activeTab === 'user' ? 'active' : ''} 
+          onClick={() => setActiveTab('user')}
+          >
+          My Scores
+          </button>
+          </div>
+          {loading ? <p>Loading...</p> : (
+          <>
+          <table className="score-table">
+          <thead>
+          <tr>
+            <th>Score</th>
+            <th>User 1</th>
+            <th>User 2</th>
+            <th>Date</th>
+          </tr>
+          </thead>
+          <tbody>
+          {(activeTab === 'global' ? globalScores : userScores).map((score) => (
+            <tr key={score.id}>
+              <td>{score.score}</td>
+              <td>{getDisplayName(userMap[score.user1_id], user?.id, score.user1_id)}</td>
+              <td>{getDisplayName(userMap[score.user2_id], user?.id, score.user2_id)}</td>
+              <td>{formatDate(score.created_at)}</td>
+            </tr>
+          ))}
+          </tbody>
+          </table>
+          <div className="pagination">
+          {activeTab === 'global' ? (
+          <>
+            <button className="button-pages" onClick={handleGlobalPrev} disabled={globalPage === 1}>Previous</button>
+            <span style={{margin: '0 12px'}}>Page {globalPage} / {Math.ceil(globalTotal / PAGE_SIZE) || 1}</span>
+            <button className="button-pages" onClick={handleGlobalNext} disabled={globalPage * PAGE_SIZE >= globalTotal}>Next</button>
           </>
-        )}
+          ) : (
+          <>
+            <button className="button-pages" onClick={handleUserPrev} disabled={userPage === 1}>Previous</button>
+            <span style={{margin: '0 12px'}}>Page {userPage} / {Math.ceil(userTotal / PAGE_SIZE) || 1}</span>
+            <button className="button-pages" onClick={handleUserNext} disabled={userPage * PAGE_SIZE >= userTotal}>Next</button>
+          </>
+          )}
+          </div>
+          </>
+          )}
+        </div>
       </div>
     </div>
   )
