@@ -62,7 +62,8 @@ router.post('/', async (req, res) => {
         password,
         is_active: true,
         created_at: new Date().toISOString(),
-        control_scheme: 'movement' // Default control scheme
+        host_control_scheme: 'movement', // Default control scheme for host
+        guest_control_scheme: null // Will be set when guest joins
       }])
       .select()
       .single()
@@ -184,7 +185,8 @@ router.post('/:id/join', async (req, res) => {
     const { data: updatedLobby, error: updateError } = await supabase
       .from('lobbies')
       .update({
-        player2_id: playerId
+        player2_id: playerId,
+        guest_control_scheme: 'rotation' // Default to rotation for guest
       })
       .eq('id', id)
       .select()

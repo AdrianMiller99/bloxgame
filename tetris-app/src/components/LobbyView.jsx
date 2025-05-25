@@ -13,7 +13,8 @@ function LobbyView({ user }) {
   const [player1Name, setPlayer1Name] = useState('')
   const [player2Name, setPlayer2Name] = useState('')
   const [isJoining, setIsJoining] = useState(false)
-  const [controlScheme, setControlScheme] = useState('movement') // 'movement' or 'rotation'
+  const [hostControlScheme, setHostControlScheme] = useState('movement')
+  const [guestControlScheme, setGuestControlScheme] = useState('rotation')
 
   const handleLeaveLobby = async () => {
     try {
@@ -102,22 +103,66 @@ function LobbyView({ user }) {
   }
 
   const handleControlSchemeChange = async (scheme) => {
-    if (!lobby || lobby.host_id !== user?.id) return
+    if (!lobby) {
+      return
+    }
 
     try {
-      const { data: updatedLobby, error } = await supabase
+      const isHost = lobby.host_id === user?.id
+
+      // First verify the current state
+      const { data: currentLobby, error: verifyError } = await supabase
         .from('lobbies')
-        .update({ control_scheme: scheme })
+        .select('*')
         .eq('id', lobbyId)
-        .select()
         .single()
 
-      if (error) throw error
+      if (verifyError) {
+        throw verifyError
+      }
+
+      // Prepare the update data
+      const updateData = isHost 
+        ? { host_control_scheme: scheme }
+        : { guest_control_scheme: scheme }
+
+      // Perform the update
+      const { data: updateResult, error: updateError } = await supabase
+        .from('lobbies')
+        .update(updateData)
+        .eq('id', lobbyId)
+        .select()
+
+      if (updateError) {
+        throw updateError
+      }
+
+      // Fetch the updated lobby
+      const { data: updatedLobby, error: fetchError } = await supabase
+        .from('lobbies')
+        .select('*')
+        .eq('id', lobbyId)
+        .single()
+
+      if (fetchError) {
+        throw fetchError
+      }
+
+      // Verify the update was successful
+      if (isHost && updatedLobby.host_control_scheme !== scheme) {
+        throw new Error('Host control scheme update failed')
+      }
+      if (!isHost && updatedLobby.guest_control_scheme !== scheme) {
+        throw new Error('Guest control scheme update failed')
+      }
 
       setLobby(updatedLobby)
-      setControlScheme(scheme)
+      if (isHost) {
+        setHostControlScheme(scheme)
+      } else {
+        setGuestControlScheme(scheme)
+      }
     } catch (error) {
-      console.error('Error updating control scheme:', error)
       alert('Failed to update control scheme')
     }
   }
@@ -150,6 +195,14 @@ function LobbyView({ user }) {
             const updatedLobby = payload.payload
             console.log('Lobby state updated:', updatedLobby)
             setLobby(updatedLobby)
+            
+            // Update control schemes when lobby updates
+            if (updatedLobby.host_control_scheme) {
+              setHostControlScheme(updatedLobby.host_control_scheme)
+            }
+            if (updatedLobby.guest_control_scheme) {
+              setGuestControlScheme(updatedLobby.guest_control_scheme)
+            }
             
             // If a game has been created, update the gameId
             if (updatedLobby.current_game_id) {
@@ -276,6 +329,15 @@ function LobbyView({ user }) {
       
       console.log('Initial lobby data:', lobbyData)
       setLobby(lobbyData)
+      
+      // Initialize control schemes from lobby data
+      if (lobbyData.host_control_scheme) {
+        setHostControlScheme(lobbyData.host_control_scheme)
+      }
+      if (lobbyData.guest_control_scheme) {
+        setGuestControlScheme(lobbyData.guest_control_scheme)
+      }
+      
       if (lobbyData.current_game_id) {
         setGameId(lobbyData.current_game_id)
       }
@@ -319,9 +381,9 @@ function LobbyView({ user }) {
   }, [lobbyId, user?.id])
 
   const startGame = async () => {
+    if (!lobby || lobby.host_id !== user?.id) return
+
     try {
-      console.log('Starting game with data:', { lobbyId, playerId: user?.id })
-      
       const response = await fetch(`${import.meta.env.VITE_API_URL}/api/games/from-lobby`, {
         method: 'POST',
         headers: {
@@ -329,27 +391,14 @@ function LobbyView({ user }) {
         },
         body: JSON.stringify({
           lobbyId,
-          playerId: user?.id
+          playerId: user.id
         }),
       })
-      
-      console.log('Response status:', response.status)
-      const responseText = await response.text()
-      console.log('Raw response:', responseText)
-      
+
       if (!response.ok) {
-        try {
-          const errorData = JSON.parse(responseText)
-          throw new Error(errorData.error || 'Failed to start game')
-        } catch (parseError) {
-          console.error('Error parsing error response:', parseError)
-          throw new Error(`Failed to start game: ${responseText}`)
-        }
+        const errorData = await response.json()
+        throw new Error(errorData.error || 'Failed to start game')
       }
-      
-      const game = JSON.parse(responseText)
-      console.log('Game created:', game)
-      setGameId(game.id)
     } catch (error) {
       console.error('Error starting game:', error)
       alert(error.message)
@@ -387,25 +436,31 @@ function LobbyView({ user }) {
               <span>Player 2: {lobby.player2_id === user?.id ? 'You' : (lobby.player2_id ? player2Name : 'Waiting...')}</span>
             </div>
           </div>
-          {lobby.host_id === user?.id && (
-            <div className="control-scheme-selection">
-              <h3>Select Control Scheme</h3>
-              <div className="control-buttons">
-                <button
-                  className={`button ${controlScheme === 'movement' ? 'primary' : 'secondary'}`}
-                  onClick={() => handleControlSchemeChange('movement')}
-                >
-                  Left/Right Movement
-                </button>
-                <button
-                  className={`button ${controlScheme === 'rotation' ? 'primary' : 'secondary'}`}
-                  onClick={() => handleControlSchemeChange('rotation')}
-                >
-                  Rotation + Hard Drop
-                </button>
-              </div>
+          <div className="control-scheme-selection">
+            <h3>Select Your Control Scheme</h3>
+            <div className="control-buttons">
+              <button
+                className={`button ${(lobby.host_id === user?.id ? lobby.host_control_scheme : lobby.guest_control_scheme) === 'movement' ? 'primary' : 'secondary'}`}
+                onClick={() => {
+                  console.log('Movement button clicked')
+                  handleControlSchemeChange('movement')
+                }}
+                disabled={!lobby || !user}
+              >
+                Left/Right Movement
+              </button>
+              <button
+                className={`button ${(lobby.host_id === user?.id ? lobby.host_control_scheme : lobby.guest_control_scheme) === 'rotation' ? 'primary' : 'secondary'}`}
+                onClick={() => {
+                  console.log('Rotation button clicked')
+                  handleControlSchemeChange('rotation')
+                }}
+                disabled={!lobby || !user}
+              >
+                Rotation + Hard Drop
+              </button>
             </div>
-          )}
+          </div>
         </div>
       )}
 
@@ -414,7 +469,7 @@ function LobbyView({ user }) {
           gameId={gameId}
           playerId={user?.id}
           isPlayer1={isPlayer1}
-          controlScheme={lobby?.control_scheme || 'movement'}
+          controlScheme={lobby?.host_id === user?.id ? lobby?.host_control_scheme : lobby?.guest_control_scheme}
         />
       ) : (
         <div className="game-controls">

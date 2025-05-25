@@ -49,13 +49,13 @@ function TetrisBoard({ gameId, playerId, isPlayer1, controlScheme }) {
       if (!gameState || gameState.status !== 'playing') return
 
       // Determine which controls to use based on control scheme and player role
-      const isMovementPlayer = (controlScheme === 'movement' && isPlayer1) || 
-                             (controlScheme === 'rotation' && !isPlayer1)
-      const isRotationPlayer = (controlScheme === 'rotation' && isPlayer1) || 
-                             (controlScheme === 'movement' && !isPlayer1)
+      const isMovementPlayer = (gameState.control_scheme === 'movement' && gameState.original_host_id === playerId) ||
+                             (gameState.control_scheme === 'rotation' && gameState.original_guest_id === playerId)
+      const isRotationPlayer = (gameState.control_scheme === 'rotation' && gameState.original_host_id === playerId) ||
+                             (gameState.control_scheme === 'movement' && gameState.original_guest_id === playerId)
 
       console.log('Control state:', {
-        controlScheme,
+        controlScheme: gameState.control_scheme,
         isPlayer1,
         isMovementPlayer,
         isRotationPlayer,
@@ -99,7 +99,7 @@ function TetrisBoard({ gameId, playerId, isPlayer1, controlScheme }) {
 
     window.addEventListener('keydown', handleKeyPress)
     return () => window.removeEventListener('keydown', handleKeyPress)
-  }, [gameState, playerId, isPlayer1, controlScheme])
+  }, [gameState, playerId, isPlayer1])
 
   const handleLeaveGame = async () => {
     try {
@@ -296,13 +296,22 @@ function TetrisBoard({ gameId, playerId, isPlayer1, controlScheme }) {
         <div className="game-info">
           <div className="score">Score: {gameState.score}</div>
           <div className="player-info">
-            {controlScheme === 'movement' && isPlayer1 ? 
-              "You control movement (←/→)" : 
-              controlScheme === 'rotation' && isPlayer1 ? 
-                "You control rotation (↑) and hard drop (Space)" :
-                controlScheme === 'movement' && !isPlayer1 ?
-                  "You control rotation (↑) and hard drop (Space)" :
-                  "You control movement (←/→)"}
+            {(() => {
+              if (!gameState) return null;
+              const isHost = gameState.original_host_id === playerId;
+              const isGuest = gameState.original_guest_id === playerId;
+              if (isHost) {
+                return gameState.control_scheme === 'movement'
+                  ? "You control movement (←/→)"
+                  : "You control rotation (↑) and hard drop (Space)";
+              }
+              if (isGuest) {
+                return gameState.control_scheme === 'movement'
+                  ? "You control rotation (↑) and hard drop (Space)"
+                  : "You control movement (←/→)";
+              }
+              return null;
+            })()}
           </div>
           <button 
             className="button danger"

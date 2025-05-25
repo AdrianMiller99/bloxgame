@@ -103,11 +103,19 @@ router.post('/from-lobby', async (req, res) => {
       return res.status(400).json({ error: 'Cannot start game without a second player' })
     }
 
+    // Check if both players have the same control scheme
+    if (lobby.host_control_scheme === lobby.guest_control_scheme) {
+      console.error('Players cannot have the same control scheme')
+      return res.status(400).json({ 
+        error: `You can't both have the ${lobby.host_control_scheme} control scheme. Please choose different control schemes.` 
+      })
+    }
+
     // Create the game with original roles and control scheme
     const game = gameService.createGame(lobby.host_id, lobby.player2_id, {
       originalHostId: lobby.host_id,
       originalGuestId: lobby.player2_id,
-      controlScheme: lobby.control_scheme || 'movement'
+      controlScheme: lobby.host_control_scheme // Use host's control scheme as the game's control scheme
     })
     console.log('Game created:', game)
 
