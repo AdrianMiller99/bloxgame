@@ -84,8 +84,20 @@
 
 .lobby-buttons {
   display: flex;
+  flex-direction: row;
+  align-items: center;
   gap: 0.5rem;
-  flex-wrap: wrap; /* Allow wrapping on small screens */
+  flex-wrap: nowrap;
+}
+
+.button.danger, .button.secondary {
+  padding: 0.5rem 1.5rem;
+  font-size: 1rem;
+  min-width: 80px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .button.danger {
@@ -95,6 +107,16 @@
 
 .button.danger:hover {
   background-color: #f44336;
+}
+
+.button.secondary {
+  background-color: transparent;
+  border: 1px solid #333;
+  color: #ffffff;
+}
+
+.button.secondary:hover {
+  background-color: #333;
 }
 
 .create-lobby-wrapper {

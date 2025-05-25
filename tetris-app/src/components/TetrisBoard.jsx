@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
+import { useNavigate } from 'react-router-dom'
 import '../styles/TetrisBoard.css'
 
 function TetrisBoard({ gameId, playerId, isPlayer1 }) {
   const [gameState, setGameState] = useState(null)
+  const navigate = useNavigate()
 
   useEffect(() => {
     // Set up Supabase real-time subscription
@@ -11,7 +13,9 @@ function TetrisBoard({ gameId, playerId, isPlayer1 }) {
       .channel(`game_${gameId}`)
       .on('broadcast', { event: 'game_update' }, (payload) => {
         console.log('Received game update:', payload)
-        setGameState(payload.payload)
+        if (payload.payload) {
+          setGameState(payload.payload)
+        }
       })
       .subscribe((status) => {
         console.log('Subscription status:', status)
@@ -41,11 +45,24 @@ function TetrisBoard({ gameId, playerId, isPlayer1 }) {
   }, [gameId])
 
   const handleKeyPress = async (event) => {
+    if (!gameState) return
+
+    console.log('Current game state:', gameState)
+    console.log('Player ID:', playerId)
+    console.log('Original host ID:', gameState.original_host_id)
+    console.log('Original guest ID:', gameState.original_guest_id)
+
+    const isOriginalHost = gameState.original_host_id === playerId
+    const isOriginalGuest = gameState.original_guest_id === playerId
+
+    console.log('Is original host:', isOriginalHost)
+    console.log('Is original guest:', isOriginalGuest)
+
     switch (event.key) {
       case 'ArrowLeft':
       case 'ArrowRight':
-        if (isPlayer1) {
-          // Only player 1 can move left/right
+        if (isOriginalHost) {
+          // Only original host can move left/right
           try {
             console.log('Sending move request:', {
               gameId,
@@ -82,8 +99,8 @@ function TetrisBoard({ gameId, playerId, isPlayer1 }) {
         }
         break
       case 'ArrowUp':
-        if (!isPlayer1) {
-          // Only player 2 can rotate
+        if (isOriginalGuest) {
+          // Only original guest can rotate
           try {
             console.log('Sending rotate request:', {
               gameId,
@@ -118,8 +135,8 @@ function TetrisBoard({ gameId, playerId, isPlayer1 }) {
         }
         break
       case ' ':
-        if (!isPlayer1) {
-          // Only player 2 can hard drop
+        if (isOriginalGuest) {
+          // Only original guest can hard drop
           try {
             console.log('Sending hard drop request:', {
               gameId,
@@ -161,9 +178,45 @@ function TetrisBoard({ gameId, playerId, isPlayer1 }) {
   useEffect(() => {
     window.addEventListener('keydown', handleKeyPress)
     return () => window.removeEventListener('keydown', handleKeyPress)
-  }, [isPlayer1])
+  }, [gameState, playerId])
+
+  const handleLeaveGame = async () => {
+    try {
+      const response = await fetch(`${import.meta.env.VITE_API_URL}/api/games/${gameId}/end`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          playerId
+        }),
+      })
+
+      if (!response.ok) {
+        const errorData = await response.json()
+        throw new Error(errorData.error || 'Failed to leave game')
+      }
+
+      // Navigate back to the game page
+      navigate('/game')
+    } catch (error) {
+      console.error('Error leaving game:', error)
+      alert(error.message)
+    }
+  }
 
   if (!gameState) return <div className="loading">Loading game...</div>
+
+  console.log('Rendering with game state:', gameState)
+  console.log('Player ID:', playerId)
+  console.log('Original host ID:', gameState.original_host_id)
+  console.log('Original guest ID:', gameState.original_guest_id)
+
+  const isOriginalHost = gameState.original_host_id === playerId
+  const isOriginalGuest = gameState.original_guest_id === playerId
+
+  console.log('Is original host:', isOriginalHost)
+  console.log('Is original guest:', isOriginalGuest)
 
   // Render the current piece on the board
   const renderBoard = () => {
@@ -192,47 +245,57 @@ function TetrisBoard({ gameId, playerId, isPlayer1 }) {
 
   return (
     <div className="tetris-board">
-      <div className="game-info">
-        <div className="score">Score: {gameState.score}</div>
-        <div className="player-info">
-          {isPlayer1 ? "You control movement (←/→)" : "You control rotation (↑)"}
-        </div>
-      </div>
-      <div className="board">
-        {renderBoard().map((row, y) => (
-          <div key={y} className="row">
-            {row.map((cell, x) => (
-              <div
-                key={`${x}-${y}`}
-                className={`cell ${cell ? 'filled' : ''}`}
-                style={{
-                  backgroundColor: cell || 'transparent'
-                }}
-              />
-            ))}
-          </div>
-        ))}
-      </div>
-      <div className="next-piece">
-        <h3>Next Piece</h3>
-        <div className="next-piece-display">
-          {gameState.next_piece && (
-            <div className="next-piece-grid">
-              {gameState.next_piece.shape.map((row, y) => (
-                <div key={y} className="next-piece-row">
-                  {row.map((cell, x) => (
-                    <div
-                      key={`${x}-${y}`}
-                      className={`next-piece-cell ${cell ? 'filled' : ''}`}
-                      style={{
-                        backgroundColor: cell ? gameState.next_piece.color : 'transparent'
-                      }}
-                    />
-                  ))}
-                </div>
+      <div className="game-board-container">
+        <div className="board">
+          {renderBoard().map((row, y) => (
+            <div key={y} className="row">
+              {row.map((cell, x) => (
+                <div
+                  key={`${x}-${y}`}
+                  className={`cell ${cell ? 'filled' : ''}`}
+                  style={{
+                    backgroundColor: cell || 'transparent'
+                  }}
+                />
               ))}
             </div>
-          )}
+          ))}
+        </div>
+      </div>
+      <div className="game-sidebar">
+        <div className="next-piece">
+          <h3>Next Piece</h3>
+          <div className="next-piece-display">
+            {gameState.next_piece && (
+              <div className="next-piece-grid">
+                {gameState.next_piece.shape.map((row, y) => (
+                  <div key={y} className="next-piece-row">
+                    {row.map((cell, x) => (
+                      <div
+                        key={`${x}-${y}`}
+                        className={`next-piece-cell ${cell ? 'filled' : ''}`}
+                        style={{
+                          backgroundColor: cell ? gameState.next_piece.color : 'transparent'
+                        }}
+                      />
+                    ))}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+        <div className="game-info">
+          <div className="score">Score: {gameState.score}</div>
+          <div className="player-info">
+            {isOriginalHost ? "You control movement (←/→)" : isOriginalGuest ? "You control rotation (↑) and hard drop (Space)" : "You have no controls"}
+          </div>
+          <button 
+            className="button danger"
+            onClick={handleLeaveGame}
+          >
+            Leave Game
+          </button>
         </div>
       </div>
     </div>

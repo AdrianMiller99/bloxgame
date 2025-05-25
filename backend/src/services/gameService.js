@@ -7,7 +7,7 @@ class GameService {
     this.fallIntervals = new Map()
   }
 
-  createGame(player1Id, player2Id) {
+  createGame(player1Id, player2Id, { originalHostId, originalGuestId }) {
     const gameId = uuidv4()
     const game = {
       id: gameId,
@@ -18,6 +18,8 @@ class GameService {
       score: 0,
       player1Id,
       player2Id,
+      originalHostId,
+      originalGuestId,
       currentPlayerId: player1Id,
       lastFallTime: Date.now(),
       fallSpeed: 800 // Initial fall speed in milliseconds (start slightly faster)
@@ -75,7 +77,9 @@ class GameService {
           board: game.board,
           score: game.score,
           current_player_id: game.currentPlayerId,
-          status: game.status
+          status: game.status,
+          original_host_id: game.originalHostId,
+          original_guest_id: game.originalGuestId
         })
         .eq('id', gameId)
         .select()
@@ -103,7 +107,9 @@ class GameService {
             score: game.score,
             player1_id: game.player1Id,
             player2_id: game.player2Id,
-            current_player_id: game.currentPlayerId
+            current_player_id: game.currentPlayerId,
+            original_host_id: game.originalHostId,
+            original_guest_id: game.originalGuestId
           }
         })
       
@@ -255,13 +261,47 @@ class GameService {
     return linesCleared;
   }
 
+  async movePiece(gameId, playerId, direction) {
+    const game = this.games.get(gameId)
+    if (!game || game.status !== 'playing') return null
+
+    // Only the original host can move left/right
+    if (game.originalHostId !== playerId) {
+      throw new Error('Only the original host can move pieces left/right')
+    }
+
+    const newX = game.currentPiece.x + (direction === 'left' ? -1 : 1)
+    if (this.isValidMove(game.board, { ...game.currentPiece, x: newX })) {
+      game.currentPiece.x = newX
+    }
+    
+    return game
+  }
+
+  async rotatePiece(gameId, playerId) {
+    const game = this.games.get(gameId)
+    if (!game || game.status !== 'playing') return null
+
+    // Only the original guest can rotate
+    if (game.originalGuestId !== playerId) {
+      throw new Error('Only the original guest can rotate pieces')
+    }
+
+    const rotated = this.rotateMatrix(game.currentPiece.shape)
+    if (this.isValidMove(game.board, { ...game.currentPiece, shape: rotated })) {
+      game.currentPiece.shape = rotated
+    }
+    
+    return game
+  }
+
   async hardDrop(gameId, playerId) {
     const game = this.games.get(gameId)
     if (!game || game.status !== 'playing') return null
 
-    // Only player 2 can hard drop
-    if (game.player2Id !== playerId) {
-      throw new Error('Only player 2 can hard drop')
+    // Only the original guest can hard drop
+    if (game.originalGuestId !== playerId) {
+      throw new Error('Only the original guest can hard drop')
     }
 
     let newY = game.currentPiece.y
@@ -308,68 +348,6 @@ class GameService {
       x: 3,
       y: 0
     }
-  }
-
-  movePiece(gameId, playerId, direction) {
-    console.log('Moving piece:', { gameId, playerId, direction })
-    
-    const game = this.games.get(gameId)
-    if (!game) {
-      console.error('Game not found:', gameId)
-      throw new Error('Game not found')
-    }
-
-    // Only player 1 can move left/right
-    if (game.player1Id !== playerId) {
-      console.error('Only player 1 can move pieces')
-      throw new Error('Only player 1 can move pieces')
-    }
-
-    const piece = game.currentPiece
-    const newX = piece.x + (direction === 'left' ? -1 : 1)
-
-    console.log('Current piece:', piece)
-    console.log('New position:', { x: newX, y: piece.y })
-
-    if (this.isValidMove(game.board, { ...piece, x: newX })) {
-      piece.x = newX
-      console.log('Move successful')
-    } else {
-      console.log('Invalid move')
-    }
-
-    return game
-  }
-
-  rotatePiece(gameId, playerId) {
-    console.log('Rotating piece:', { gameId, playerId })
-    
-    const game = this.games.get(gameId)
-    if (!game) {
-      console.error('Game not found:', gameId)
-      throw new Error('Game not found')
-    }
-
-    // Only player 2 can rotate
-    if (game.player2Id !== playerId) {
-      console.error('Only player 2 can rotate pieces')
-      throw new Error('Only player 2 can rotate pieces')
-    }
-
-    const piece = game.currentPiece
-    const rotatedShape = this.rotateMatrix(piece.shape)
-
-    console.log('Current piece:', piece)
-    console.log('Rotated shape:', rotatedShape)
-
-    if (this.isValidMove(game.board, { ...piece, shape: rotatedShape })) {
-      piece.shape = rotatedShape
-      console.log('Rotation successful')
-    } else {
-      console.log('Invalid rotation')
-    }
-
-    return game
   }
 
   isValidMove(board, piece) {

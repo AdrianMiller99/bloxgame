@@ -163,8 +163,9 @@ function Game({ user }) {
                 throw new Error(errorData.error || 'Failed to create lobby')
             }
 
-            // Refresh lobbies list
-            fetchLobbies()
+            // Get the new lobby from the response and redirect
+            const newLobby = await response.json()
+            navigate(`/lobby/${newLobby.id}`)
         } catch (error) {
             console.error('Error creating lobby:', error.message)
         }
@@ -287,13 +288,6 @@ function Game({ user }) {
                       {lobby.password && <span className="password-indicator">🔒</span>}
                   </span>
                                     <div className="lobby-buttons">
-                                        <button
-                                            className="button secondary"
-                                            onClick={() => handleJoinLobby(lobby.id, !!lobby.password)}
-                                        >
-                                            Join
-                                        </button>
-
                                         {lobby.host_id === user?.id && (
                                             <button
                                                 className="button danger"
@@ -302,6 +296,12 @@ function Game({ user }) {
                                                 Delete
                                             </button>
                                         )}
+                                        <button
+                                            className="button secondary"
+                                            onClick={() => handleJoinLobby(lobby.id, !!lobby.password)}
+                                        >
+                                            Join
+                                        </button>
                                     </div>
                                 </div>
                             ))
