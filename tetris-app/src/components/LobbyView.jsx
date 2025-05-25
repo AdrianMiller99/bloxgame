@@ -13,6 +13,31 @@ function LobbyView({ user }) {
   const [player1Name, setPlayer1Name] = useState('')
   const [player2Name, setPlayer2Name] = useState('')
 
+  const handleLeaveLobby = async () => {
+    try {
+      const response = await fetch(`${import.meta.env.VITE_API_URL}/api/lobbies/${lobbyId}/leave`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          playerId: user?.id
+        }),
+      })
+
+      if (!response.ok) {
+        const errorData = await response.json()
+        throw new Error(errorData.error || 'Failed to leave lobby')
+      }
+
+      // Navigate back to the game page
+      navigate('/game')
+    } catch (error) {
+      console.error('Error leaving lobby:', error)
+      alert(error.message)
+    }
+  }
+
   useEffect(() => {
     // Subscribe to lobby updates using broadcast channel
     const channel = supabase
@@ -230,17 +255,27 @@ function LobbyView({ user }) {
 
   return (
     <div className="lobby-view">
-      <div className="lobby-info">
-        <h2>{lobby.name}</h2>
-        <div className="players">
-          <div className="player">
-            <span>Player 1: {lobby.host_id === user?.id ? 'You' : player1Name}</span>
+      {!gameId && (
+        <div className="lobby-info">
+          <div className="lobby-header">
+            <h2>{lobby.name}</h2>
+            <button 
+              className="button danger"
+              onClick={handleLeaveLobby}
+            >
+              Leave Lobby
+            </button>
           </div>
-          <div className="player">
-            <span>Player 2: {lobby.player2_id === user?.id ? 'You' : (lobby.player2_id ? player2Name : 'Waiting...')}</span>
+          <div className="players">
+            <div className="player">
+              <span>Player 1: {lobby.host_id === user?.id ? 'You' : player1Name}</span>
+            </div>
+            <div className="player">
+              <span>Player 2: {lobby.player2_id === user?.id ? 'You' : (lobby.player2_id ? player2Name : 'Waiting...')}</span>
+            </div>
           </div>
         </div>
-      </div>
+      )}
 
       {gameId ? (
         <TetrisBoard

@@ -232,34 +232,138 @@ router.post('/:id/leave', async (req, res) => {
   }
 
   try {
-    // Remove player from lobby
-    const { error: leaveError } = await supabase
-      .from('lobby_players')
-      .delete()
-      .eq('lobby_id', id)
-      .eq('player_id', playerId)
+    // Get the current lobby state
+    const { data: lobby, error: lobbyError } = await supabase
+      .from('lobbies')
+      .select('*')
+      .eq('id', id)
+      .single()
 
-    if (leaveError) throw leaveError
-
-    // Check if lobby is now empty
-    const { data: players, error: playersError } = await supabase
-      .from('lobby_players')
-      .select('player_id')
-      .eq('lobby_id', id)
-
-    if (playersError) throw playersError
-
-    // If the lobby is now empty, set it to active
-    if (players.length === 0) {
-      const { error: updateError } = await supabase
-        .from('lobbies')
-        .update({ is_active: true })
-        .eq('id', id)
-
-      if (updateError) throw updateError
+    if (lobbyError) {
+      console.error('Error fetching lobby:', lobbyError)
+      return res.status(500).json({ error: lobbyError.message })
     }
 
-    res.status(200).json({ message: 'Successfully left lobby' })
+    if (!lobby) {
+      return res.status(404).json({ error: 'Lobby not found' })
+    }
+
+    // If the player is the host
+    if (lobby.host_id === playerId) {
+      // If there's no player2, delete the lobby
+      if (!lobby.player2_id) {
+        const { error: deleteError } = await supabase
+          .from('lobbies')
+          .delete()
+          .eq('id', id)
+
+        if (deleteError) {
+          console.error('Error deleting lobby:', deleteError)
+          return res.status(500).json({ error: deleteError.message })
+        }
+
+        // Broadcast the deletion to all clients in real-time
+        try {
+          const { error: broadcastError } = await supabase
+            .channel(`lobby_${id}`)
+            .send({
+              type: 'broadcast',
+              event: 'lobby_update',
+              payload: { id, deleted: true }
+            })
+
+          if (broadcastError) {
+            console.error('Error broadcasting lobby deletion:', broadcastError)
+          } else {
+            console.log('Lobby deletion broadcasted successfully')
+          }
+        } catch (broadcastError) {
+          console.error('Error broadcasting lobby deletion:', broadcastError)
+        }
+
+        return res.status(200).json({ message: 'Lobby deleted successfully' })
+      } else {
+        // If there is a player2, make them the new host
+        const { data: updatedLobby, error: updateError } = await supabase
+          .from('lobbies')
+          .update({ 
+            host_id: lobby.player2_id,
+            player2_id: null,
+            is_active: true
+          })
+          .eq('id', id)
+          .select()
+          .single()
+
+        if (updateError) {
+          console.error('Error updating lobby:', updateError)
+          return res.status(500).json({ error: updateError.message })
+        }
+
+        // Broadcast the update to all clients in real-time
+        try {
+          const { error: broadcastError } = await supabase
+            .channel(`lobby_${id}`)
+            .send({
+              type: 'broadcast',
+              event: 'lobby_update',
+              payload: updatedLobby
+            })
+
+          if (broadcastError) {
+            console.error('Error broadcasting lobby update:', broadcastError)
+          } else {
+            console.log('Lobby update broadcasted successfully')
+          }
+        } catch (broadcastError) {
+          console.error('Error broadcasting lobby update:', broadcastError)
+        }
+
+        return res.status(200).json(updatedLobby)
+      }
+    }
+
+    // If the player is not player2, they're not in the lobby
+    if (lobby.player2_id !== playerId) {
+      return res.status(400).json({ error: 'You are not in this lobby' })
+    }
+
+    // Update the lobby to remove player2
+    const { data: updatedLobby, error: updateError } = await supabase
+      .from('lobbies')
+      .update({ 
+        player2_id: null,
+        is_active: true // Ensure lobby is active when player leaves
+      })
+      .eq('id', id)
+      .select()
+      .single()
+
+    if (updateError) {
+      console.error('Error updating lobby:', updateError)
+      return res.status(500).json({ error: updateError.message })
+    }
+
+    // Broadcast the update to all clients in real-time
+    try {
+      const { error: broadcastError } = await supabase
+        .channel(`lobby_${id}`)
+        .send({
+          type: 'broadcast',
+          event: 'lobby_update',
+          payload: updatedLobby
+        })
+
+      if (broadcastError) {
+        console.error('Error broadcasting lobby update:', broadcastError)
+      } else {
+        console.log('Lobby update broadcasted successfully')
+      }
+    } catch (broadcastError) {
+      console.error('Error broadcasting lobby update:', broadcastError)
+    }
+
+    res.status(200).json(updatedLobby)
   } catch (error) {
     console.error('Error leaving lobby:', error)
     res.status(500).json({ error: error.message })

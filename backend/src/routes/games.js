@@ -38,6 +38,8 @@ router.get('/:id', async (req, res) => {
         player1Id: gameData.player1_id,
         player2Id: gameData.player2_id,
         currentPlayerId: gameData.current_player_id,
+        originalHostId: gameData.original_host_id,
+        originalGuestId: gameData.original_guest_id,
         fallSpeed: 1000
       }
       gameService.games.set(id, game)
@@ -99,8 +101,11 @@ router.post('/from-lobby', async (req, res) => {
       return res.status(400).json({ error: 'Cannot start game without a second player' })
     }
 
-    // Create the game
-    const game = gameService.createGame(lobby.host_id, lobby.player2_id)
+    // Create the game with original roles
+    const game = gameService.createGame(lobby.host_id, lobby.player2_id, {
+      originalHostId: lobby.host_id,
+      originalGuestId: lobby.player2_id
+    })
     console.log('Game created:', game)
 
     // Store the game in the database
@@ -116,6 +121,8 @@ router.post('/from-lobby', async (req, res) => {
         player1_id: game.player1Id,
         player2_id: game.player2Id,
         current_player_id: game.currentPlayerId,
+        original_host_id: game.originalHostId,
+        original_guest_id: game.originalGuestId,
         lobby_id: lobbyId
       }])
       .select()
@@ -178,6 +185,20 @@ router.post('/from-lobby', async (req, res) => {
 // Helper function to broadcast game updates
 async function broadcastGameUpdate(gameId, game) {
   try {
+    console.log('Broadcasting game update:', {
+      id: game.id,
+      status: game.status,
+      current_piece: game.currentPiece,
+      next_piece: game.nextPiece,
+      board: game.board,
+      score: game.score,
+      player1_id: game.player1Id,
+      player2_id: game.player2Id,
+      current_player_id: game.currentPlayerId,
+      original_host_id: game.originalHostId,
+      original_guest_id: game.originalGuestId
+    })
+
     const { error } = await supabase
       .channel(`game_${gameId}`)
       .send({
@@ -192,7 +213,9 @@ async function broadcastGameUpdate(gameId, game) {
           score: game.score,
           player1_id: game.player1Id,
           player2_id: game.player2Id,
-          current_player_id: game.currentPlayerId
+          current_player_id: game.currentPlayerId,
+          original_host_id: game.originalHostId,
+          original_guest_id: game.originalGuestId
         }
       })
 
@@ -248,6 +271,8 @@ router.post('/:id/move', async (req, res) => {
       player1Id: gameData.player1_id,
       player2Id: gameData.player2_id,
       currentPlayerId: gameData.current_player_id,
+      originalHostId: gameData.original_host_id,
+      originalGuestId: gameData.original_guest_id,
       fallSpeed: 1000 // Default fall speed in memory
     }
     
@@ -323,6 +348,8 @@ router.post('/:id/rotate', async (req, res) => {
       player1Id: gameData.player1_id,
       player2Id: gameData.player2_id,
       currentPlayerId: gameData.current_player_id,
+      originalHostId: gameData.original_host_id,
+      originalGuestId: gameData.original_guest_id,
       fallSpeed: 1000 // Default fall speed
     }
     
@@ -398,6 +425,8 @@ router.post('/:id/hard-drop', async (req, res) => {
       player1Id: gameData.player1_id,
       player2Id: gameData.player2_id,
       currentPlayerId: gameData.current_player_id,
+      originalHostId: gameData.original_host_id,
+      originalGuestId: gameData.original_guest_id,
       fallSpeed: 1000 // Default fall speed
     }
     
@@ -439,6 +468,88 @@ router.post('/:id/hard-drop', async (req, res) => {
     }
   } catch (error) {
     console.error('Error in hard drop endpoint:', error)
+    res.status(500).json({ error: error.message })
+  }
+})
+
+// End game
+router.post('/:id/end', async (req, res) => {
+  try {
+    const { id } = req.params
+    const { playerId } = req.body
+    
+    console.log('Ending game:', { id, playerId })
+    
+    if (!playerId) {
+      console.error('Missing player ID')
+      return res.status(400).json({ error: 'Player ID is required' })
+    }
+    
+    // Fetch current game state from database
+    const { data: gameData, error: fetchError } = await supabase
+      .from('games')
+      .select('*')
+      .eq('id', id)
+      .single()
+    
+    if (fetchError) {
+      console.error('Error fetching game:', fetchError)
+      return res.status(500).json({ error: fetchError.message })
+    }
+    if (!gameData) {
+      console.error('Game not found:', id)
+      return res.status(404).json({ error: 'Game not found' })
+    }
+    
+    // Create game object in memory
+    const game = {
+      id: gameData.id,
+      status: gameData.status,
+      board: gameData.board,
+      currentPiece: gameData.current_piece,
+      nextPiece: gameData.next_piece,
+      score: gameData.score,
+      player1Id: gameData.player1_id,
+      player2Id: gameData.player2_id,
+      currentPlayerId: gameData.current_player_id,
+      originalHostId: gameData.original_host_id,
+      originalGuestId: gameData.original_guest_id,
+      fallSpeed: 1000 // Default fall speed
+    }
+    
+    // Store in memory
+    gameService.games.set(id, game)
+    
+    // Update game status to ended
+    game.status = 'ended'
+    
+    // Clear any existing fall interval
+    if (gameService.fallIntervals.has(id)) {
+      clearInterval(gameService.fallIntervals.get(id))
+      gameService.fallIntervals.delete(id)
+    }
+    
+    // Update game in database
+    const { data, error } = await supabase
+      .from('games')
+      .update({
+        status: 'ended'
+      })
+      .eq('id', id)
+      .select()
+      .single()
+    
+    if (error) {
+      console.error('Error updating game:', error)
+      return res.status(500).json({ error: error.message })
+    }
+    
+    // Broadcast the update
+    await broadcastGameUpdate(id, game)
+    
+    res.json(data)
+  } catch (error) {
+    console.error('Error in end game endpoint:', error)
     res.status(500).json({ error: error.message })
   }
 })
