@@ -3,26 +3,12 @@ import request from 'supertest';
 import express from 'express';
 import scoresRouter from '../src/routes/scores.js';
 
-// Create mock functions
-const mockSelect = jest.fn();
-const mockOrder = jest.fn();
-const mockRange = jest.fn();
-const mockOr = jest.fn();
-const mockEq = jest.fn();
-const mockSingle = jest.fn();
-const mockMaybeSingle = jest.fn();
-const mockInsert = jest.fn();
-const mockUpdate = jest.fn();
-const mockDelete = jest.fn();
-const mockIn = jest.fn();
-const mockThen = jest.fn();
 
 const mockSupabaseQuery = {
   select: jest.fn().mockReturnThis(),
   or: jest.fn().mockReturnThis(),
   order: jest.fn().mockReturnThis(),
   range: jest.fn().mockReturnThis(),
-  // ... weitere Methoden falls nötig
 };
 
 // Mock supabase
