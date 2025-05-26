@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from 'react'
 import Header from './Header'
+import '../styles/Profile.css'
 
 function Profile({ user }) {
   const [username, setUsername] = useState('')
@@ -39,9 +40,9 @@ function Profile({ user }) {
     return (
       <div>
         <Header user={null} />
-        <div className="scores-container" style={{paddingTop: 40}}>
-          <h2>Profil</h2>
-          <p>Du bist nicht eingeloggt.</p>
+        <div className="scores-container profile-no-user">
+          <h2>Profile</h2>
+          <p>You're not logged in.</p>
         </div>
       </div>
     )
@@ -62,7 +63,7 @@ function Profile({ user }) {
         try {
           data = await res.json()
         } catch {}
-        throw new Error(data.error || 'Fehler beim Speichern!')
+        throw new Error(data.error || 'Saving error	!')
       }
       setSuccess(true)
     } catch (e) {
@@ -75,48 +76,44 @@ function Profile({ user }) {
   return (
     <div>
       <Header user={user} />
-      <div className="scores-container" style={{paddingTop: 40, maxWidth: 500}}>
-        <h2>Profil</h2>
-        <div style={{display: 'flex', alignItems: 'stretch', marginBottom: 24}}>
-          <img
-            ref={avatarRef}
-            src={user.user_metadata?.avatar_url || '/avatar.svg'}
-            alt="Avatar"
-            style={{height: avatarHeight, width: avatarHeight, borderRadius: '50%', marginRight: 24, objectFit: 'cover', transition: 'height 0.2s'}}
-          />
-          <div ref={infoBoxRef} style={{flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center'}}>
-            <div><strong>E-Mail:</strong> {user.email}</div>
-            <div style={{marginTop: 12, display: 'flex', flexDirection: 'column', alignItems: 'flex-start', width: '100%'}}>
-              <div style={{display: 'flex', alignItems: 'center', width: '100%'}}>
-                <strong style={{marginRight: 8}}>Username:</strong>
-                <input
-                  type="text"
-                  value={username}
-                  onChange={e => setUsername(e.target.value)}
-                  style={{
-                    padding: 0,
-                    fontSize: 18,
-                    fontWeight: 'bold',
-                    border: 'none',
-                    background: 'transparent',
-                    outline: 'none',
-                    width: '100%'
-                  }}
-                  disabled={saving}
+      <div className="profile-container">
+          <div className="profile-content">
+          <h2>Profile</h2>
+            <div className="profile-box">
+              <div className="profile-main-row">
+                <img
+                  ref={avatarRef}
+                  src={user.user_metadata?.avatar_url || '/avatar.svg'}
+                  alt="Avatar"
+                  className="profile-avatar"
                 />
+                <div ref={infoBoxRef} className="profile-info-box">
+                  <div className="profile-email"><strong>E-Mail:</strong> {user.email}</div>
+                  <div className="profile-username-row">
+                    <div className="profile-username-label"><strong>Username:</strong></div>
+                    <input
+                      type="text"
+                      value={username}
+                      onChange={e => setUsername(e.target.value)}
+                      className="profile-username-input"
+                      disabled={saving}
+                    />
+                  </div>
+                  <button
+                    onClick={handleSave}
+                    disabled={saving || !username.trim()}
+                    className="profile-save-btn"
+                  >
+                    {saving ? 'Saving...' : 'Saving'}
+                  </button>
+                  <div className="profile-status-row">
+                    {success && <span className="profile-success">Saved!</span>}
+                    {error && <span className="profile-error">{error}</span>}
+                  </div>
+                </div>
               </div>
-              <button
-                onClick={handleSave}
-                disabled={saving || !username.trim()}
-                style={{padding: '6px 18px', marginTop: 10}}
-              >
-                {saving ? 'Speichern...' : 'Speichern'}
-              </button>
-              {success && <span style={{color: 'green', marginLeft: 8}}>Gespeichert!</span>}
-              {error && <span style={{color: 'red', marginLeft: 8}}>{error}</span>}
             </div>
           </div>
-        </div>
       </div>
     </div>
   )

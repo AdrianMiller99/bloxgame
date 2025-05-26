@@ -119,7 +119,7 @@ function Scores({ user }) {
       <Header user={user} />
       <div className="scores-container">
         <div className="scores-content">
-          <h2 style={{marginBottom: 16}}>Score Übersicht</h2>
+          <h2>Score Übersicht</h2>
           {user && userScores.length > 0 && (
           <div className="personal-highscore">
             <span>

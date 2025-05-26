@@ -68,25 +68,22 @@ function Header({ isGuest = false }) {
       <Link to="/" className="header-title">
         <h1>Blox Game</h1>
       </Link>
-      <div className="profile-container">
+      <div className="header-container">
         <button 
           ref={buttonRef}
-          className="profile-button" 
+          className="header-button" 
           onClick={() => setIsMenuOpen(!isMenuOpen)}
         >
           <Avatar src={user?.user_metadata?.avatar_url} isGuest={isGuest} />
         </button>
         
         {isMenuOpen && (
-          <div ref={menuRef} className="profile-menu">
+          <div ref={menuRef} className="header-menu">
             <Link to="/profile" onClick={() => setIsMenuOpen(false)}>
               Profile
             </Link>
             <Link to="/scores" onClick={() => setIsMenuOpen(false)}>
               Scores
-            </Link>
-            <Link to="/settings" onClick={() => setIsMenuOpen(false)}>
-              Settings
             </Link>
             <button className="logout-button" onClick={handleLogout}>
               Logout
