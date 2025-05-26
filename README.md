@@ -11,10 +11,10 @@ Students:
   
 ## Project Idea
 
-# **PvP Tetris Game**
+# **Co-op Tetris Game**
 
 ## **Project Overview**
-This project is a multiplayer PvP Tetris game where players compete by sending lines to their opponents whenever they clear multiple lines at once. In classic Tetris fashion, the game is over and lost when a player's board is filled all the way to the top. The game is designed to be smooth, scalable, and feature-rich, supporting multiple simultaneous games with real-time communication.
+This project is a multiplayer co-op Tetris game where two players work together to achieve the highest possible score. Players are controlling the same piece, with one player handling movement and the other handling rotation and hard drop. The game is designed to be smooth, scalable, and feature-rich, supporting multiple simultaneous games with real-time communication.
 
 ## **Tech Stack**
 - **Frontend:** React + JavaScript (Vite)
@@ -25,23 +25,26 @@ This project is a multiplayer PvP Tetris game where players compete by sending l
 - **Hosting:** TBD (e.g., SwitchEngine or another cloud provider)
 
 ## **Game Design Decisions**
-- **Multiplayer Mode:** Player vs Player (**Garbage Attack Mode**) – clearing multiple lines sends lines to the opponent.
+- **Multiplayer Mode:** Co-op Mode – two players work together, each controlling different aspects of the same piece:
+  - **Movement Player:** Controls left/right movement
+  - **Rotation Player:** Controls piece rotation and hard drop
 - **Lobby System:**
   - Home screen displays available lobbies in a list format.
   - Users can **create** or **join** a lobby.
-- **Real-time Updates:** WebSockets will handle live communication between players and the server.
+  - Players can choose their preferred control scheme (movement or rotation).
+- **Real-time Updates:** WebSockets handle live communication between players and the server. This is done via Supabase Channels.
 - **User Authentication:**
   - **Guest Accounts**: Quick access without login.
   - **OAuth (Google/GitHub Login)**: Secure and easy authentication.
   - **JWT Authentication (Future Consideration)**: Optional for users who prefer email/password login.
 - **Game UI:**
-  - Initially, only the player's Tetris board is displayed.
-  - Later, we may implement a **split-screen** format to display both players' boards.
+  - Displays a single Tetris board that both players control together.
+  - Shows current score and game status.
+  - Indicates the player's control scheme.
 
 ## **Scalability Considerations**
-- The system should handle **multiple concurrent games** without performance issues.
-- Efficient WebSocket event handling and database optimization will ensure smooth performance.
-- Future-proofing the architecture for potential matchmaking and PvE (AI opponents).
+- The system handles **multiple concurrent games** without performance issues.
+- Efficient WebSocket event handling and database optimization ensure smooth performance.
 
 ## Notes
 
