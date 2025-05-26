@@ -79,10 +79,22 @@ function App() {
       <Routes>
         <Route path="/" element={<Home user={session?.user} />} />
         <Route path="/login" element={<Login />} />
-        <Route path="/game" element={<Game user={session?.user} />} />
-        <Route path="/lobby/:lobbyId" element={<LobbyView user={session?.user} />} />
-        <Route path="/scores" element={<Scores user={session?.user} />} />
-        <Route path="/profile" element={<Profile user={session?.user} />} />
+        <Route 
+          path="/game" 
+          element={session?.user ? <Game user={session?.user} /> : <Navigate to="/" replace />} 
+        />
+        <Route 
+          path="/lobby/:lobbyId" 
+          element={session?.user ? <LobbyView user={session?.user} /> : <Navigate to="/" replace />} 
+        />
+        <Route 
+          path="/scores" 
+          element={session?.user ? <Scores user={session?.user} /> : <Navigate to="/" replace />} 
+        />
+        <Route 
+          path="/profile" 
+          element={session?.user ? <Profile user={session?.user} /> : <Navigate to="/" replace />} 
+        />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </>

@@ -64,7 +64,7 @@ function Header() {
       // Attempt to sign out
       await supabase.auth.signOut()
       
-      // Navigate to login page
+      // Navigate to landing page
       navigate('/')
     } catch (error) {
       console.error('Error during logout:', error)
