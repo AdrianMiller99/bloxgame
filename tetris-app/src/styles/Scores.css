@@ -60,6 +60,7 @@
   justify-content: flex-start;
   width: 100%;
   gap: 1rem;
+  color: #ffffff;
 }
 
 .tabs button.active {
@@ -127,13 +128,15 @@
   .scores-container {
     padding: 0;
     width: 100vw;
-    height: auto;
-    min-height: 100vh;
+    overflow:auto;
     justify-content: flex-start;
   }
   .scores-content {
     max-width: 90vw;
     padding: 80px 8px 16px 8px;
+  }
+  .pagination {
+    padding-bottom: 2vh;
   }
 } 
 
