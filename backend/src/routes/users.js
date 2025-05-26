@@ -29,11 +29,11 @@ router.post('/', async (req, res) => {
     
     // Check length and allowed chars (letters, numbers, _, -)
     if (!validator.isLength(username, { min: 3, max: 20 }) || !/^[a-zA-Z0-9_-]+$/.test(username)) {
-      return res.status(400).json({ error: 'Der Benutzername muss 3-20 Zeichen lang sein und darf nur Buchstaben, Zahlen, _ und - enthalten.' })
+      return res.status(400).json({ error: 'Username must be 3-20 characters long and contain only letters, numbers, _ and -.' })
     }
     // Check profanity
     if (filter.isProfane(username)) {
-      return res.status(400).json({ error: 'Dieser Benutzername ist nicht erlaubt.' })
+      return res.status(400).json({ error: 'This username is not allowed.' })
     }
     // Check uniqueness (ignore current user)
     const { data: taken, error: takenError } = await supabase
@@ -44,10 +44,10 @@ router.post('/', async (req, res) => {
       .maybeSingle()
     if (takenError) {
       console.error('Error checking username uniqueness:', takenError)
-      return res.status(500).json({ error: 'Fehler bei der Prüfung des Benutzernamens.' })
+      return res.status(500).json({ error: 'Error checking username uniqueness.' })
     }
     if (taken) {
-      return res.status(400).json({ error: 'Dieser Benutzername ist bereits vergeben.' })
+      return res.status(400).json({ error: 'Username already taken.' })
     }
   }
   

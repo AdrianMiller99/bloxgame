@@ -22,11 +22,11 @@
   text-overflow: ellipsis;
 }
 
-.profile-container {
+.header-container {
   position: relative;
 }
 
-.profile-button {
+.header-button {
   background: none;
   border: none;
   padding: 0;
@@ -34,11 +34,11 @@
   transition: transform 0.2s;
 }
 
-.profile-button:hover {
+.header-button:hover {
   transform: scale(1.05);
 }
 
-.profile-menu {
+.header-menu {
   position: absolute;
   top: calc(100% + 8px);
   right: 0;
@@ -51,7 +51,7 @@
   z-index: 200;
 }
 
-.profile-menu a {
+.header-menu a {
   display: block;
   padding: 0.5rem 1rem;
   color: #ffffff;
@@ -59,7 +59,7 @@
   transition: background-color 0.2s;
 }
 
-.profile-menu a:hover {
+.header-menu a:hover {
   background-color: #333;
 }
 
