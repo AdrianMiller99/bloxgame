@@ -1,7 +1,7 @@
 import '../styles/Login.css'
 import { supabase } from '../lib/supabase'
 import { useNavigate, useLocation, useSearchParams } from 'react-router-dom'
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001'
 // Get the production URL from environment or use current origin
@@ -17,19 +17,6 @@ function Login() {
   const returnTo = searchParams.get('returnTo') || location.state?.returnTo || '/game';
   // Check if this login was triggered by an invite link
   const isInvite = searchParams.get('invite') === 'true';
-
-  useEffect(() => {
-    // Check if we have a session
-    const checkSession = async () => {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (session) {
-        console.log('Session found, redirecting to:', returnTo);
-        navigate(returnTo, { replace: true });
-      }
-    };
-
-    checkSession();
-  }, [returnTo, navigate]);
 
   const handleOAuthLogin = async (provider) => {
     try {
@@ -66,10 +53,6 @@ function Login() {
   const handleGoogleLogin = () => handleOAuthLogin('google');
   const handleGithubLogin = () => handleOAuthLogin('github');
 
-  const handleGuestLogin = () => {
-    navigate(returnTo, { replace: true, state: { isGuest: true } });
-  };
-
   return (
     <div className="login-container">
       <div className="login-box">
@@ -83,12 +66,6 @@ function Login() {
           <button className="login-button github" onClick={handleGithubLogin}>
             <img src="/github-icon.svg" alt="GitHub" />
             Continue with GitHub
-          </button>
-          <div className="divider">
-            <span>or</span>
-          </div>
-          <button className="login-button guest" onClick={handleGuestLogin}>
-            Play as Guest
           </button>
         </div>
       </div>

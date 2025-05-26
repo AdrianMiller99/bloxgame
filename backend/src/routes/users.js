@@ -96,7 +96,7 @@ router.post('/', async (req, res) => {
     const newUserData = {
       id,
       email: email || '',
-      username: username || (email ? email.split('@')[0] : `Guest-${Math.floor(Math.random() * 10000)}`),
+      username: username || (email ? email.split('@')[0] : `User-${id.substring(0, 8)}`),
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString()
     }

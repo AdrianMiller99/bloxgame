@@ -5,17 +5,22 @@ import { supabase } from '../lib/supabase'
 import '../styles/Header.css'
 import PropTypes from 'prop-types'
 
-function Header({ isGuest = false }) {
+function Header() {
   const [isMenuOpen, setIsMenuOpen] = useState(false)
   const menuRef = useRef(null)
   const buttonRef = useRef(null)
   const navigate = useNavigate()
   const [user, setUser] = useState(null)
+  const [avatarUrl, setAvatarUrl] = useState(null)
 
   useEffect(() => {
     // Get initial session
     supabase.auth.getSession().then(({ data: { session } }) => {
       setUser(session?.user || null)
+      // Set avatar URL from user metadata
+      if (session?.user?.user_metadata?.avatar_url) {
+        setAvatarUrl(session.user.user_metadata.avatar_url)
+      }
     })
 
     // Listen for auth changes
@@ -23,6 +28,12 @@ function Header({ isGuest = false }) {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, session) => {
       setUser(session?.user || null)
+      // Update avatar URL when auth state changes
+      if (session?.user?.user_metadata?.avatar_url) {
+        setAvatarUrl(session.user.user_metadata.avatar_url)
+      } else {
+        setAvatarUrl(null)
+      }
     })
 
     return () => subscription.unsubscribe()
@@ -47,6 +58,7 @@ function Header({ isGuest = false }) {
     try {
       // Clear local state first
       setUser(null)
+      setAvatarUrl(null)
       setIsMenuOpen(false)
       
       // Attempt to sign out
@@ -58,6 +70,7 @@ function Header({ isGuest = false }) {
       console.error('Error during logout:', error)
       // Even if there's an error, ensure we're logged out locally
       setUser(null)
+      setAvatarUrl(null)
       setIsMenuOpen(false)
       navigate('/')
     }
@@ -74,7 +87,7 @@ function Header({ isGuest = false }) {
           className="header-button" 
           onClick={() => setIsMenuOpen(!isMenuOpen)}
         >
-          <Avatar src={user?.user_metadata?.avatar_url} isGuest={isGuest} />
+          <Avatar src={avatarUrl} />
         </button>
         
         {isMenuOpen && (
@@ -93,10 +106,6 @@ function Header({ isGuest = false }) {
       </div>
     </header>
   )
-}
-
-Header.propTypes = {
-  isGuest: PropTypes.bool
 }
 
 export default Header 

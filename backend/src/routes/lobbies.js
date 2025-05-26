@@ -210,6 +210,18 @@ router.post('/:id/join', async (req, res) => {
 
     if (updateError) {
       console.error('Error updating lobby:', updateError)
+      // If we get a foreign key constraint error, try to verify the player again
+      if (updateError.code === '23503') {
+        const { data: verifyPlayer } = await supabase
+          .from('users')
+          .select('id')
+          .eq('id', playerId)
+          .single()
+
+        if (!verifyPlayer) {
+          return res.status(400).json({ error: 'Player not found. Please refresh the page and try again.' })
+        }
+      }
       return res.status(500).json({ error: 'Error updating lobby' })
     }
 
