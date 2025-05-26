@@ -209,7 +209,8 @@ async function broadcastGameUpdate(gameId, game) {
       current_player_id: game.currentPlayerId,
       original_host_id: game.originalHostId,
       original_guest_id: game.originalGuestId,
-      control_scheme: game.controlScheme
+      control_scheme: game.controlScheme,
+      end_reason: game.end_reason
     })
 
     const { error } = await supabase
@@ -229,7 +230,8 @@ async function broadcastGameUpdate(gameId, game) {
           current_player_id: game.currentPlayerId,
           original_host_id: game.originalHostId,
           original_guest_id: game.originalGuestId,
-          control_scheme: game.controlScheme
+          control_scheme: game.controlScheme,
+          end_reason: game.end_reason
         }
       })
 
@@ -549,6 +551,7 @@ router.post('/:id/end', async (req, res) => {
     
     // Update game status to ended
     game.status = 'ended'
+    game.end_reason = 'player_left'
     
     // Clear any existing fall interval
     if (gameService.fallIntervals.has(id)) {
@@ -560,7 +563,8 @@ router.post('/:id/end', async (req, res) => {
     const { data, error } = await supabase
       .from('games')
       .update({
-        status: 'ended'
+        status: 'ended',
+        end_reason: 'player_left'
       })
       .eq('id', id)
       .select()
