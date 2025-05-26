@@ -47,5 +47,19 @@ router.get('/user/:userId', async (req, res) => {
   }
 })
 
+// GET /api/scores/global-ids - Alle Score-IDs sortiert nach Score (absteigend)
+router.get('/global-ids', async (req, res) => {
+  try {
+    const { data, error } = await supabase
+      .from('game_scores')
+      .select('id')
+      .order('score', { ascending: false });
+
+    if (error) return res.status(500).json({ error: error.message });
+    res.json({ ids: data.map(s => s.id) });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
 
 export default router 
