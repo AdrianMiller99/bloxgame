@@ -1,4 +1,4 @@
-import {useEffect, useState} from 'react'
+import {useEffect, useState, useRef} from 'react'
 import {useNavigate, useLocation} from 'react-router-dom'
 import Header from './Header'
 import CreateLobbyModal from './CreateLobbyModal'
@@ -12,8 +12,6 @@ const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001'
 function Game({ user }) {
     const navigate = useNavigate()
     const location = useLocation()
-    const [isGuest, setIsGuest] = useState(location.state?.isGuest || false)
-    const [guestId, setGuestId] = useState(() => localStorage.getItem('guestId') || null)
     const [isCreateModalOpen, setIsCreateModalOpen] = useState(false)
     const [lobbies, setLobbies] = useState([])
     const [loading, setLoading] = useState(true)
@@ -23,20 +21,17 @@ function Game({ user }) {
     useEffect(() => {
         console.log('Game component mounted with user:', user);
         
-        // Wenn kein User und kein Guest, zurück zur Login-Seite
-        if (!user && !isGuest) {
+        // If no user, redirect to login page
+        if (!user) {
             navigate('/login');
             return;
         }
 
-        // User-API nur aufrufen, wenn user wirklich da ist und noch nicht erstellt wurde
+        // Check if user exists in API
         if (user && !userCreated) {
-            setIsGuest(false);
-            // Prüfe, ob User schon existiert
             fetch(`${API_URL}/api/users/${user.id}`)
                 .then(res => {
                     if (res.status === 404) {
-                        // Nur dann anlegen!
                         const userData = {
                             id: user.id,
                             email: user.email || user.user_metadata?.email || '',
@@ -59,36 +54,7 @@ function Game({ user }) {
                     }
                 })
         }
-
-        // Gast-API nur aufrufen, wenn guestId noch nicht gesetzt ist und noch nicht erstellt wurde
-        if (isGuest && !userCreated) {
-            const storedGuestId = localStorage.getItem('guestId')
-            const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
-
-            if (!storedGuestId || !uuidRegex.test(storedGuestId)) {
-                const newGuestId = uuidv4()
-                localStorage.setItem('guestId', newGuestId)
-                setGuestId(newGuestId)
-
-                fetch(`${API_URL}/api/users`, {
-                    method: 'POST',
-                    headers: {'Content-Type': 'application/json'},
-                    body: JSON.stringify({
-                        id: newGuestId,
-                        email: '',
-                        username: `Guest-${Math.floor(Math.random() * 10000)}`
-                    }),
-                })
-                .then(() => setUserCreated(true))
-                .catch(error => {
-                    console.error('Error creating guest user:', error)
-                })
-            } else {
-                setGuestId(storedGuestId)
-                setUserCreated(true)
-            }
-        }
-    }, [user, isGuest, navigate, userCreated])
+    }, [user, userCreated]);
 
     useEffect(() => {
         fetchLobbies()
@@ -100,7 +66,7 @@ function Game({ user }) {
 
     useEffect(() => {
         // Subscribe to game updates only if we have a gameId and a session
-        if (gameId && (user || isGuest)) {
+        if (gameId && user) {
             const channel = supabase
                 .channel('game_updates')
                 .on(
@@ -123,7 +89,7 @@ function Game({ user }) {
                 supabase.removeChannel(channel)
             }
         }
-    }, [gameId, user, isGuest])
+    }, [gameId, user])
 
     const fetchLobbies = async () => {
         try {
@@ -171,58 +137,33 @@ function Game({ user }) {
         }
     }
 
-    const currentPlayerId = isGuest ? guestId : user?.id
-
     const handleJoinLobby = async (lobbyId, hasPassword) => {
-        if (hasPassword) {
-            // For simplicity, we're not implementing the password prompt UI in this example
-            const password = prompt('Please enter the lobby password:')
-            if (!password) return
+        if (!user) {
+            alert('Please log in to join a lobby');
+            return;
+        }
 
-            try {
-                const response = await fetch(`${API_URL}/api/lobbies/${lobbyId}/join`, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                    },
-                    body: JSON.stringify({
-                        playerId: currentPlayerId,
-                        password
-                    }),
-                })
+        try {
+            const response = await fetch(`${API_URL}/api/lobbies/${lobbyId}/join`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    playerId: user.id
+                }),
+            })
 
-                if (!response.ok) {
-                    const errorData = await response.json()
-                    alert(errorData.error || 'Failed to join lobby')
-                    return
-                }
-
-                navigate(`/lobby/${lobbyId}`)
-            } catch (error) {
-                console.error('Error joining lobby:', error.message)
+            if (!response.ok) {
+                const errorData = await response.json()
+                throw new Error(errorData.error || 'Failed to join lobby')
             }
-        } else {
-            try {
-                const response = await fetch(`${API_URL}/api/lobbies/${lobbyId}/join`, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                    },
-                    body: JSON.stringify({
-                        playerId: currentPlayerId
-                    }),
-                })
 
-                if (!response.ok) {
-                    const errorData = await response.json()
-                    alert(errorData.error || 'Failed to join lobby')
-                    return
-                }
-
-                navigate(`/lobby/${lobbyId}`)
-            } catch (error) {
-                console.error('Error joining lobby:', error.message)
-            }
+            // Navigate to the lobby
+            navigate(`/lobby/${lobbyId}`)
+        } catch (error) {
+            console.error('Error joining lobby:', error)
+            alert(error.message)
         }
     }
 
@@ -260,19 +201,13 @@ function Game({ user }) {
                 <div className="lobby-container">
                     <div className="lobby-header">
                         <h2>Game Lobbies</h2>
-                        <div className={"create-lobby-wrapper"}>
+                        <div className="create-lobby-wrapper">
                             <button
                                 className="button primary"
                                 onClick={() => setIsCreateModalOpen(true)}
-                                disabled={isGuest}
                             >
                                 Create Lobby
                             </button>
-                            {isGuest && (
-                                <span className="tooltip">
-                                Als Gast kannst du keine Lobbies erstellen – logge dich ein, um deine eigene Lobby zu kreieren!
-                                </span>
-                            )}
                         </div>
                     </div>
                     <div className="lobbies-list">
@@ -283,10 +218,10 @@ function Game({ user }) {
                         ) : (
                             lobbies.map(lobby => (
                                 <div key={lobby.id} className="lobby-item">
-                  <span className="lobby-name">
-                    {lobby.name}
-                      {lobby.password && <span className="password-indicator">🔒</span>}
-                  </span>
+                                    <span className="lobby-name">
+                                        {lobby.name}
+                                        {lobby.password && <span className="password-indicator">🔒</span>}
+                                    </span>
                                     <div className="lobby-buttons">
                                         {lobby.host_id === user?.id && (
                                             <button

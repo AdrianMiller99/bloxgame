@@ -16,6 +16,11 @@ function TetrisBoard({ gameId, playerId, isPlayer1, controlScheme }) {
         console.log('Received game update:', payload)
         if (payload.payload) {
           setGameState(payload.payload)
+          // If the fall speed has changed, we need to restart the fall interval
+          if (payload.payload.fall_speed !== gameState?.fall_speed) {
+            console.log('Fall speed changed:', payload.payload.fall_speed)
+            // The backend will handle the interval restart
+          }
         }
       })
       .subscribe((status) => {
