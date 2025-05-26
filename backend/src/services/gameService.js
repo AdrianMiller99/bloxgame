@@ -154,10 +154,13 @@ class GameService {
       // Check for game over
       if (!this.isValidMove(game.board, game.currentPiece)) {
         console.log('Game over detected')
-        game.status = 'game_over'
+        game.status = 'ended'
+        game.end_reason = 'game_over'
         clearInterval(this.fallIntervals.get(gameId))
         this.fallIntervals.delete(gameId)
         await this.saveScoreForGame(game)
+        // Immediately update and broadcast the ended state
+        await this.updateGameInDatabase(gameId, game)
       }
       return game
     }
@@ -384,10 +387,13 @@ class GameService {
       
       // Check for game over
       if (!this.isValidMove(game.board, game.currentPiece)) {
-        game.status = 'game_over'
+        game.status = 'ended'
+        game.end_reason = 'game_over'
         clearInterval(this.fallIntervals.get(gameId))
         this.fallIntervals.delete(gameId)
         await this.saveScoreForGame(game)
+        // Immediately update and broadcast the ended state
+        await this.updateGameInDatabase(gameId, game)
       }
     }
     
