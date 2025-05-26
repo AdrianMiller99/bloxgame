@@ -1,9 +1,51 @@
+/**
+ * @fileoverview Express routes for lobby management in the Tetris multiplayer application.
+ * Handles lobby creation, retrieval, player joining/leaving, and lobby deletion.
+ * Integrates with Supabase for persistence and real-time updates via broadcasting.
+ * 
+ * @author Adrian, Marco and Shukanand
+ * @version 1.0.0
+ */
+
 import express from 'express'
 import { supabase } from '../lib/supabase.js'
 
+/**
+ * Express router for lobby-related endpoints.
+ * Provides RESTful API for lobby operations including creation, management, and player interactions.
+ * 
+ * @type {express.Router}
+ */
 const router = express.Router()
 
-// Get all active lobbies
+/**
+ * Retrieve all active lobbies sorted by creation date.
+ * Returns a list of all lobbies that are currently active and accepting players.
+ * 
+ * @route GET /api/lobbies
+ * 
+ * @returns {Array<Object>} 200 - Array of active lobby objects
+ * @returns {string} 200[].id - Lobby unique identifier
+ * @returns {string} 200[].host_id - Host player UUID
+ * @returns {string} 200[].name - Lobby display name
+ * @returns {string} [200[].password] - Lobby password (if password-protected)
+ * @returns {boolean} 200[].is_active - Lobby active status (always true for this endpoint)
+ * @returns {string} 200[].created_at - Lobby creation timestamp (ISO 8601)
+ * @returns {string} 200[].host_control_scheme - Host's control scheme preference
+ * @returns {string} [200[].player2_id] - Second player UUID (if joined)
+ * @returns {string} [200[].guest_control_scheme] - Guest's control scheme (if joined)
+ * @returns {string} [200[].current_game_id] - Associated game ID (if game started)
+ * 
+ * @returns {Object} 500 - Internal server error
+ * @returns {string} 500.error - Error message
+ * 
+ * @example
+ * // GET /api/lobbies
+ * // Response: [
+ * //   { "id": "lobby-1", "name": "My Game", "host_id": "player-1", "is_active": true, ... },
+ * //   { "id": "lobby-2", "name": "Another Game", "host_id": "player-2", "is_active": true, ... }
+ * // ]
+ */
 router.get('/', async (req, res) => {
   try {
     const { data, error } = await supabase
@@ -19,7 +61,44 @@ router.get('/', async (req, res) => {
   }
 })
 
-// Create a new lobby
+/**
+ * Create a new lobby for multiplayer game matching.
+ * Validates host availability, creates the lobby with default settings,
+ * and ensures the host is not already in an active game.
+ * 
+ * @route POST /api/lobbies
+ * @param {string} req.body.hostId - Required. UUID of the player creating the lobby
+ * @param {string} req.body.name - Required. Display name for the lobby
+ * @param {string} [req.body.password] - Optional password for private lobbies
+ * 
+ * @returns {Object} 201 - Successfully created lobby
+ * @returns {string} 201.id - Lobby unique identifier
+ * @returns {string} 201.host_id - Host player UUID
+ * @returns {string} 201.name - Lobby display name
+ * @returns {string} [201.password] - Lobby password (if set)
+ * @returns {boolean} 201.is_active - Lobby active status (true)
+ * @returns {string} 201.created_at - Lobby creation timestamp (ISO 8601)
+ * @returns {string} 201.host_control_scheme - Host's control scheme ('movement' by default)
+ * @returns {null} 201.player2_id - Second player slot (null initially)
+ * @returns {null} 201.guest_control_scheme - Guest's control scheme (null initially)
+ * 
+ * @returns {Object} 400 - Validation error
+ * @returns {string} 400.error - Specific validation error message
+ * 
+ * @returns {Object} 500 - Internal server error
+ * @returns {string} 500.error - Error message
+ * 
+ * @example
+ * // POST /api/lobbies
+ * // Body: { "hostId": "player-uuid", "name": "My Awesome Game", "password": "secret123" }
+ * // Response: { "id": "lobby-uuid", "host_id": "player-uuid", "name": "My Awesome Game", ... }
+ * 
+ * @validation
+ * - Host ID is required and must be valid
+ * - Lobby name is required
+ * - Host must not be in an active game
+ * - Password is optional for private lobbies
+ */
 router.post('/', async (req, res) => {
   try {
     const { hostId, name, password } = req.body
@@ -81,7 +160,35 @@ router.post('/', async (req, res) => {
   }
 })
 
-// Get a specific lobby
+/**
+ * Retrieve a specific lobby by its unique identifier.
+ * Returns detailed information about the lobby including players and settings.
+ * 
+ * @route GET /api/lobbies/:id
+ * @param {string} req.params.id - The unique identifier of the lobby
+ * 
+ * @returns {Object} 200 - Lobby data
+ * @returns {string} 200.id - Lobby unique identifier
+ * @returns {string} 200.host_id - Host player UUID
+ * @returns {string} 200.name - Lobby display name
+ * @returns {string} [200.password] - Lobby password (if password-protected)
+ * @returns {boolean} 200.is_active - Lobby active status
+ * @returns {string} 200.created_at - Lobby creation timestamp (ISO 8601)
+ * @returns {string} 200.host_control_scheme - Host's control scheme preference
+ * @returns {string} [200.player2_id] - Second player UUID (if joined)
+ * @returns {string} [200.guest_control_scheme] - Guest's control scheme (if joined)
+ * @returns {string} [200.current_game_id] - Associated game ID (if game started)
+ * 
+ * @returns {Object} 404 - Lobby not found
+ * @returns {string} 404.error - "Lobby not found"
+ * 
+ * @returns {Object} 500 - Internal server error
+ * @returns {string} 500.error - Error message
+ * 
+ * @example
+ * // GET /api/lobbies/123e4567-e89b-12d3-a456-426614174000
+ * // Response: { "id": "123e4567...", "name": "My Game", "host_id": "player-1", ... }
+ */
 router.get('/:id', async (req, res) => {
   try {
     const { id } = req.params
@@ -111,7 +218,47 @@ router.get('/:id', async (req, res) => {
   }
 })
 
-// Join a lobby
+/**
+ * Join an existing lobby as the second player.
+ * Validates player eligibility, password (if required), and lobby availability.
+ * Automatically assigns the opposite control scheme from the host.
+ * 
+ * @route POST /api/lobbies/:id/join
+ * @param {string} req.params.id - The unique identifier of the lobby to join
+ * @param {string} req.body.playerId - UUID of the player attempting to join
+ * @param {string} [req.body.password] - Password for password-protected lobbies
+ * 
+ * @returns {Object} 200 - Successfully joined lobby
+ * @returns {string} 200.id - Lobby unique identifier
+ * @returns {string} 200.host_id - Host player UUID
+ * @returns {string} 200.name - Lobby display name
+ * @returns {boolean} 200.is_active - Lobby active status
+ * @returns {string} 200.player2_id - Joined player UUID (the requester)
+ * @returns {string} 200.host_control_scheme - Host's control scheme
+ * @returns {string} 200.guest_control_scheme - Guest's assigned control scheme (opposite of host)
+ * 
+ * @returns {Object} 400 - Validation or eligibility error
+ * @returns {string} 400.error - Specific error message
+ * 
+ * @returns {Object} 404 - Lobby not found
+ * @returns {string} 404.error - "Lobby not found"
+ * 
+ * @returns {Object} 500 - Internal server error
+ * @returns {string} 500.error - Error message
+ * 
+ * @example
+ * // POST /api/lobbies/123e4567-e89b-12d3-a456-426614174000/join
+ * // Body: { "playerId": "player-uuid", "password": "secret123" }
+ * // Response: { "id": "123e4567...", "player2_id": "player-uuid", "guest_control_scheme": "rotation", ... }
+ * 
+ * @validation
+ * - Lobby must exist and be active
+ * - Player must exist in the users table
+ * - Player must not be in an active game
+ * - Password must match if lobby is password-protected
+ * - Lobby must not already have a second player
+ * - Player verification includes retry mechanism for database consistency
+ */
 router.post('/:id/join', async (req, res) => {
   const { id } = req.params
   const { playerId, password } = req.body
@@ -254,7 +401,44 @@ router.post('/:id/join', async (req, res) => {
   }
 })
 
-// Leave a lobby
+/**
+ * Leave a lobby as either host or guest player.
+ * Handles different scenarios: host leaving (transfers ownership or deletes lobby),
+ * guest leaving (removes from lobby), and automatic game termination if active.
+ * 
+ * @route POST /api/lobbies/:id/leave
+ * @param {string} req.params.id - The unique identifier of the lobby to leave
+ * @param {string} req.body.playerId - UUID of the player leaving the lobby
+ * 
+ * @returns {Object} 200 - Successfully left lobby
+ * @returns {string} [200.message] - Success message (if lobby was deleted)
+ * @returns {Object} [200.lobby] - Updated lobby object (if lobby continues)
+ * @returns {string} [200.lobby.id] - Lobby unique identifier
+ * @returns {string} [200.lobby.host_id] - New host player UUID (if ownership transferred)
+ * @returns {null} [200.lobby.player2_id] - Second player slot (null after leaving)
+ * @returns {boolean} [200.lobby.is_active] - Lobby active status
+ * 
+ * @returns {Object} 400 - Validation error
+ * @returns {string} 400.error - "Player ID is required" or "You are not in this lobby"
+ * 
+ * @returns {Object} 404 - Lobby not found
+ * @returns {string} 404.error - "Lobby not found"
+ * 
+ * @returns {Object} 500 - Internal server error
+ * @returns {string} 500.error - Error message
+ * 
+ * @example
+ * // POST /api/lobbies/123e4567-e89b-12d3-a456-426614174000/leave
+ * // Body: { "playerId": "player-uuid" }
+ * // Response: { "message": "Lobby deleted successfully" } or { "id": "123e4567...", ... }
+ * 
+ * @behavior
+ * - If host leaves and no guest: Lobby is deleted
+ * - If host leaves with guest present: Guest becomes new host
+ * - If guest leaves: Removed from lobby, host remains
+ * - If active game exists: Game is ended with reason 'player_left'
+ * - All changes are broadcasted to connected clients in real-time
+ */
 router.post('/:id/leave', async (req, res) => {
   const { id } = req.params
   const { playerId } = req.body
@@ -519,7 +703,38 @@ router.post('/:id/leave', async (req, res) => {
   }
 })
 
-// Delete a lobby
+/**
+ * Delete a lobby by its host.
+ * Permanently removes the lobby and all associated data.
+ * Only the lobby host has permission to delete the lobby.
+ * 
+ * @route DELETE /api/lobbies/:id
+ * @param {string} req.params.id - The unique identifier of the lobby to delete
+ * @param {string} req.body.hostId - UUID of the host requesting deletion
+ * 
+ * @returns {Object} 200 - Successfully deleted lobby
+ * @returns {string} 200.message - "Lobby successfully deleted"
+ * 
+ * @returns {Object} 400 - Validation error
+ * @returns {string} 400.error - "Host ID is required"
+ * 
+ * @returns {Object} 404 - Lobby not found or permission denied
+ * @returns {string} 404.error - "Lobby not found or you are not the host"
+ * 
+ * @returns {Object} 500 - Internal server error
+ * @returns {string} 500.error - Error message
+ * 
+ * @example
+ * // DELETE /api/lobbies/123e4567-e89b-12d3-a456-426614174000
+ * // Body: { "hostId": "host-player-uuid" }
+ * // Response: { "message": "Lobby successfully deleted" }
+ * 
+ * @validation
+ * - Host ID must be provided
+ * - Requester must be the lobby host
+ * - Removes all associated lobby players before deletion
+ * - Completely removes lobby from database
+ */
 router.delete('/:id', async (req, res) => {
   const { id } = req.params;
   const { hostId } = req.body;
