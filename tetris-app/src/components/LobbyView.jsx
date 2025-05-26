@@ -1,21 +1,81 @@
+/**
+ * @fileoverview LobbyView component for managing multiplayer Tetris game lobbies.
+ * Provides lobby management, player joining/leaving, control scheme configuration,
+ * game starting, and real-time lobby state synchronization via Supabase.
+ * @author Adrian, Marco and Shukanand
+ * @version 1.0.0
+ */
+
 import { useEffect, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import TetrisBoard from './TetrisBoard'
 import '../styles/LobbyView.css'
 
+/**
+ * LobbyView component for multiplayer Tetris lobby management and gameplay
+ * @component
+ * @param {Object} props - Component props
+ * @param {Object} props.user - Current authenticated user object
+ * @param {string} props.user.id - User's unique identifier
+ * @param {string} props.user.email - User's email address
+ * @returns {JSX.Element} Lobby management interface with game board
+ * 
+ * @description
+ * This component provides a comprehensive lobby management interface with:
+ * - Real-time lobby state synchronization via Supabase
+ * - Player joining and leaving functionality
+ * - Control scheme configuration (movement/rotation split)
+ * - Game starting and management
+ * - Invite link generation and sharing
+ * - Multiplayer Tetris gameplay integration
+ * - Authentication-based access control
+ * 
+ * @example
+ * // Basic usage with authenticated user
+ * <LobbyView user={{id: "123", email: "user@example.com"}} />
+ * 
+ * // Component automatically handles lobby ID from URL params
+ * // Route: /lobby/:lobbyId
+ */
 function LobbyView({ user }) {
   const { lobbyId } = useParams()
   const navigate = useNavigate()
+  
+  /** @type {[Object|null, Function]} Current lobby state */
   const [lobby, setLobby] = useState(null)
+  
+  /** @type {[string|null, Function]} Current game ID when game is active */
   const [gameId, setGameId] = useState(null)
+  
+  /** @type {[boolean, Function]} Whether current user is player 1 */
   const [isPlayer1, setIsPlayer1] = useState(false)
+  
+  /** @type {[string, Function]} Display name for player 1 */
   const [player1Name, setPlayer1Name] = useState('')
+  
+  /** @type {[string, Function]} Display name for player 2 */
   const [player2Name, setPlayer2Name] = useState('')
+  
+  /** @type {[boolean, Function]} Whether user is currently joining lobby */
   const [isJoining, setIsJoining] = useState(false)
+  
+  /** @type {[string, Function]} Host player's control scheme preference */
   const [hostControlScheme, setHostControlScheme] = useState('movement')
+  
+  /** @type {[string, Function]} Guest player's control scheme preference */
   const [guestControlScheme, setGuestControlScheme] = useState('rotation')
 
+  /**
+   * Handles leaving the current lobby
+   * @async
+   * @function handleLeaveLobby
+   * @throws {Error} When leave operation fails
+   * 
+   * @description
+   * Removes the current user from the lobby and navigates back to the game list.
+   * Provides error handling and user feedback.
+   */
   const handleLeaveLobby = async () => {
     try {
       const response = await fetch(`${import.meta.env.VITE_API_URL}/api/lobbies/${lobbyId}/leave`, {
@@ -41,6 +101,14 @@ function LobbyView({ user }) {
     }
   }
 
+  /**
+   * Copies the lobby invite link to clipboard
+   * @function handleCopyInviteLink
+   * 
+   * @description
+   * Generates and copies a shareable invite link for the current lobby.
+   * Handles localhost vs production URL generation and provides user feedback.
+   */
   const handleCopyInviteLink = () => {
     // Use the current origin instead of window.location.origin
     const isLocalhost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
@@ -64,6 +132,16 @@ function LobbyView({ user }) {
       })
   }
 
+  /**
+   * Handles joining the current lobby
+   * @async
+   * @function joinLobby
+   * @throws {Error} When join operation fails
+   * 
+   * @description
+   * Adds the current user to the lobby and refreshes lobby data.
+   * Includes duplicate join prevention and error handling.
+   */
   const joinLobby = async () => {
     if (!user?.id || isJoining) return
 
@@ -102,6 +180,17 @@ function LobbyView({ user }) {
     }
   }
 
+  /**
+   * Handles control scheme changes for host or guest players
+   * @async
+   * @function handleControlSchemeChange
+   * @param {string} scheme - New control scheme ('movement' or 'rotation')
+   * @throws {Error} When control scheme update fails
+   * 
+   * @description
+   * Updates the control scheme preference for the current user (host or guest).
+   * Includes optimistic updates and error rollback functionality.
+   */
   const handleControlSchemeChange = async (scheme) => {
     if (!lobby) {
       return
@@ -167,6 +256,11 @@ function LobbyView({ user }) {
     }
   }
 
+  /**
+   * Sets up authentication, lobby subscriptions, and initial data fetching
+   * @effect
+   * @dependency [user, lobbyId, navigate] - Runs when user or lobby changes
+   */
   useEffect(() => {
     // Redirect to login if not authenticated
     if (!user) {
@@ -186,6 +280,11 @@ function LobbyView({ user }) {
     let channel;
     let gameChannel;
 
+    /**
+     * Sets up real-time subscriptions for lobby and game updates
+     * @async
+     * @function setupSubscriptions
+     */
     const setupSubscriptions = async () => {
       // Subscribe to lobby updates using broadcast channel
       channel = supabase
@@ -319,7 +418,16 @@ function LobbyView({ user }) {
 
     setupSubscriptions()
 
-    // Initial fetch of lobby data
+    /**
+     * Fetches initial lobby data and sets up player information
+     * @async
+     * @function fetchLobby
+     * @throws {Error} When lobby fetch fails
+     * 
+     * @description
+     * Retrieves lobby data from Supabase, initializes control schemes,
+     * determines player roles, and fetches player usernames.
+     */
     const fetchLobby = async () => {
       const { data: lobbyData, error } = await supabase
         .from('lobbies')
@@ -389,6 +497,16 @@ function LobbyView({ user }) {
     }
   }, [lobbyId, user?.id])
 
+  /**
+   * Starts a new game from the current lobby
+   * @async
+   * @function startGame
+   * @throws {Error} When game creation fails
+   * 
+   * @description
+   * Creates a new game instance from the current lobby. Only the lobby host
+   * can start games. Sends a request to the backend API to initialize the game.
+   */
   const startGame = async () => {
     if (!lobby || lobby.host_id !== user?.id) return
 

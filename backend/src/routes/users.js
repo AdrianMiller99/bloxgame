@@ -1,10 +1,66 @@
+/**
+ * @fileoverview Express routes for user management in the Tetris multiplayer application.
+ * Handles user creation, updates, retrieval, and username validation with profanity filtering.
+ * Integrates with Supabase for user data persistence and provides comprehensive validation.
+ * 
+ * @author Adrian, Marco and Shukanand
+ * @version 1.0.0
+ */
+
 import express from 'express'
 import { supabase } from '../lib/supabase.js'
 import validator from 'validator'
 
+/**
+ * Express router for user-related endpoints.
+ * Provides RESTful API for user management including creation, updates, and retrieval.
+ * 
+ * @type {express.Router}
+ */
 const router = express.Router()
 
-// Create or update user
+/**
+ * Create a new user or update an existing user's information.
+ * Handles both user creation and username updates with comprehensive validation.
+ * Includes profanity filtering, uniqueness checks, and automatic username generation.
+ * 
+ * @route POST /api/users
+ * @param {string} req.body.id - Required. User's unique identifier (UUID)
+ * @param {string} [req.body.email] - User's email address (used for auto-generating username)
+ * @param {string} [req.body.username] - Desired username (3-20 chars, alphanumeric + _ -)
+ * 
+ * @returns {Object} 200 - Updated existing user
+ * @returns {string} 200.id - User's unique identifier
+ * @returns {string} 200.email - User's email address
+ * @returns {string} 200.username - User's username
+ * @returns {string} 200.created_at - User creation timestamp (ISO 8601)
+ * @returns {string} 200.updated_at - Last update timestamp (ISO 8601)
+ * 
+ * @returns {Object} 201 - Newly created user
+ * @returns {string} 201.id - User's unique identifier
+ * @returns {string} 201.email - User's email address
+ * @returns {string} 201.username - User's username
+ * @returns {string} 201.created_at - User creation timestamp (ISO 8601)
+ * @returns {string} 201.updated_at - Last update timestamp (ISO 8601)
+ * 
+ * @returns {Object} 400 - Validation error
+ * @returns {string} 400.error - Specific validation error message
+ * 
+ * @returns {Object} 500 - Internal server error
+ * @returns {string} 500.error - Error message
+ * 
+ * @example
+ * // POST /api/users
+ * // Body: { "id": "123e4567-e89b-12d3-a456-426614174000", "email": "user@example.com", "username": "player1" }
+ * // Response: { "id": "123e4567...", "email": "user@example.com", "username": "player1", ... }
+ * 
+ * @validation
+ * - Username must be 3-20 characters long
+ * - Username can only contain letters, numbers, underscore, and hyphen
+ * - Username must be unique across all users
+ * - Username is checked against profanity filter
+ * - If no username provided, auto-generated from email or user ID
+ */
 router.post('/', async (req, res) => {
   const { id, email, username } = req.body
   console.log('Received user data:', { id, email, username })
@@ -143,7 +199,28 @@ router.post('/', async (req, res) => {
   }
 })
 
-// Get user by id
+/**
+ * Retrieve a user by their unique identifier.
+ * Returns basic user information including ID, email, and username.
+ * 
+ * @route GET /api/users/:id
+ * @param {string} req.params.id - The user's unique identifier (UUID)
+ * 
+ * @returns {Object} 200 - User data
+ * @returns {string} 200.id - User's unique identifier
+ * @returns {string} 200.email - User's email address
+ * @returns {string} 200.username - User's username
+ * 
+ * @returns {Object} 404 - User not found
+ * @returns {string} 404.error - Error message
+ * 
+ * @returns {Object} 500 - Internal server error
+ * @returns {string} 500.error - Error message
+ * 
+ * @example
+ * // GET /api/users/123e4567-e89b-12d3-a456-426614174000
+ * // Response: { "id": "123e4567...", "email": "user@example.com", "username": "player1" }
+ */
 router.get('/:id', async (req, res) => {
   const { id } = req.params
   try {

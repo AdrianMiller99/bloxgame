@@ -1,23 +1,91 @@
+/**
+ * @fileoverview Login component for user authentication.
+ * Provides OAuth login options (Google and GitHub) with redirect handling for invite links.
+ * Manages authentication state and error handling during the login process.
+ * 
+ * @author Adrian, Marco and Shukanand
+ * @version 1.0.0
+ */
+
 import '../styles/Login.css'
 import { supabase } from '../lib/supabase'
 import { useNavigate, useLocation, useSearchParams } from 'react-router-dom'
 import { useState } from 'react'
 
+/**
+ * API URL for backend services.
+ * @type {string}
+ */
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001'
-// Get the production URL from environment or use current origin
+
+/**
+ * Redirect URL for OAuth authentication.
+ * Uses environment variable or current origin as fallback.
+ * @type {string}
+ */
 const REDIRECT_URL = import.meta.env.VITE_REDIRECT_URL || window.location.origin
 
+/**
+ * Login component for user authentication.
+ * Provides OAuth login options with Google and GitHub providers.
+ * Handles redirect URLs for invite links and post-login navigation.
+ * 
+ * @component
+ * @returns {JSX.Element} The login page with OAuth options
+ * 
+ * @description
+ * Features:
+ * - OAuth authentication with Google and GitHub
+ * - Invite link handling with proper redirects
+ * - Error state management and display
+ * - Automatic logout before new login attempts
+ * - Flexible redirect URL handling based on context
+ * 
+ * @example
+ * // Basic login page
+ * <Login />
+ * 
+ * @example
+ * // Login with invite link (URL: /login?invite=true&returnTo=/lobby/123)
+ * // Automatically handles invite context and redirects appropriately
+ */
 function Login() {
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams] = useSearchParams();
+  
+  /**
+   * Error state for login failures.
+   * @type {[string|null, Function]}
+   */
   const [error, setError] = useState(null);
   
-  // Get returnTo from URL params first, then location state, then default to /game
+  /**
+   * Determine where to redirect after successful login.
+   * Priority: URL params > location state > default (/game)
+   * @type {string}
+   */
   const returnTo = searchParams.get('returnTo') || location.state?.returnTo || '/game';
-  // Check if this login was triggered by an invite link
+  
+  /**
+   * Check if this login was triggered by an invite link.
+   * @type {boolean}
+   */
   const isInvite = searchParams.get('invite') === 'true';
 
+  /**
+   * Handle OAuth login for any supported provider.
+   * Manages logout, redirect URL configuration, and error handling.
+   * 
+   * @async
+   * @function
+   * @param {string} provider - OAuth provider name ('google' or 'github')
+   * 
+   * @throws {Error} Authentication errors from Supabase
+   * 
+   * @example
+   * await handleOAuthLogin('google');
+   */
   const handleOAuthLogin = async (provider) => {
     try {
       setError(null);
@@ -33,6 +101,7 @@ function Login() {
         fullRedirectUrl: `${effectiveRedirectUrl}${returnTo}`
       });
 
+      // Clear any existing session before new login
       await supabase.auth.signOut();
       
       const { error } = await supabase.auth.signInWithOAuth({
@@ -50,7 +119,16 @@ function Login() {
     }
   };
 
+  /**
+   * Handle Google OAuth login.
+   * @function
+   */
   const handleGoogleLogin = () => handleOAuthLogin('google');
+  
+  /**
+   * Handle GitHub OAuth login.
+   * @function
+   */
   const handleGithubLogin = () => handleOAuthLogin('github');
 
   return (

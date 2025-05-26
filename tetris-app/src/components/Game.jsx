@@ -1,3 +1,11 @@
+/**
+ * @fileoverview Game component for the main lobby listing and management interface.
+ * Provides lobby browsing, creation, joining, and deletion functionality with
+ * real-time updates and user authentication integration.
+ * @author Adrian, Marco and Shukanand
+ * @version 1.0.0
+ */
+
 import {useEffect, useState, useRef} from 'react'
 import {useNavigate, useLocation} from 'react-router-dom'
 import Header from './Header'
@@ -6,18 +14,63 @@ import {supabase} from '../lib/supabase'
 import '../styles/Game.css'
 import {v4 as uuidv4} from 'uuid'
 
-
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001'
 
+/**
+ * Game component for lobby management and game navigation
+ * @component
+ * @param {Object} props - Component props
+ * @param {Object} props.user - Current authenticated user object
+ * @param {string} props.user.id - User's unique identifier
+ * @param {string} props.user.email - User's email address
+ * @param {Object} props.user.user_metadata - User metadata from authentication provider
+ * @param {string} props.user.user_metadata.name - User's display name
+ * @returns {JSX.Element} Game lobby management interface
+ * 
+ * @description
+ * This component provides the main game interface with:
+ * - Lobby listing with real-time updates
+ * - Lobby creation modal integration
+ * - Lobby joining and deletion functionality
+ * - User authentication and account creation
+ * - Game state management and subscriptions
+ * - Navigation to individual lobby views
+ * 
+ * @example
+ * // Basic usage with authenticated user
+ * <Game user={{
+ *   id: "123",
+ *   email: "user@example.com",
+ *   user_metadata: { name: "John Doe" }
+ * }} />
+ * 
+ * // Usage without authentication (redirects to login)
+ * <Game user={null} />
+ */
 function Game({ user }) {
     const navigate = useNavigate()
     const location = useLocation()
+    
+    /** @type {[boolean, Function]} Create lobby modal visibility state */
     const [isCreateModalOpen, setIsCreateModalOpen] = useState(false)
+    
+    /** @type {[Array, Function]} List of available lobbies */
     const [lobbies, setLobbies] = useState([])
+    
+    /** @type {[boolean, Function]} Loading state for lobby fetching */
     const [loading, setLoading] = useState(true)
+    
+    /** @type {[string|null, Function]} Current game ID if in a game */
     const [gameId, setGameId] = useState(null)
+    
+    /** @type {[boolean, Function]} Whether user record has been created in API */
     const [userCreated, setUserCreated] = useState(false)
 
+    /**
+     * Handles user authentication and account creation
+     * @effect
+     * @dependency [user, userCreated] - Runs when user or creation status changes
+     */
     useEffect(() => {
         console.log('Game component mounted with user:', user);
         
@@ -56,6 +109,11 @@ function Game({ user }) {
         }
     }, [user, userCreated]);
 
+    /**
+     * Sets up lobby fetching and polling for updates
+     * @effect
+     * @dependency [] - Runs once on component mount
+     */
     useEffect(() => {
         fetchLobbies()
 
@@ -64,6 +122,11 @@ function Game({ user }) {
         return () => clearInterval(interval)
     }, [])
 
+    /**
+     * Sets up game update subscriptions via Supabase
+     * @effect
+     * @dependency [gameId, user] - Runs when game ID or user changes
+     */
     useEffect(() => {
         // Subscribe to game updates only if we have a gameId and a session
         if (gameId && user) {
@@ -91,6 +154,16 @@ function Game({ user }) {
         }
     }, [gameId, user])
 
+    /**
+     * Fetches the list of available lobbies from the API
+     * @async
+     * @function fetchLobbies
+     * @throws {Error} When lobby fetch fails
+     * 
+     * @description
+     * Retrieves all available lobbies from the backend API and updates
+     * the component state. Handles loading states and error logging.
+     */
     const fetchLobbies = async () => {
         try {
             const response = await fetch(`${API_URL}/api/lobbies`)
@@ -104,6 +177,19 @@ function Game({ user }) {
         }
     }
 
+    /**
+     * Handles creating a new lobby
+     * @async
+     * @function handleCreateLobby
+     * @param {Object} lobbyData - Lobby creation data
+     * @param {string} lobbyData.name - Name of the lobby
+     * @param {string} [lobbyData.password] - Optional lobby password
+     * @throws {Error} When lobby creation fails
+     * 
+     * @description
+     * Creates a new lobby via the backend API and navigates to the lobby view.
+     * Includes error handling and user feedback.
+     */
     const handleCreateLobby = async (lobbyData) => {
         try {
             console.log('Creating lobby with data:', {
@@ -137,6 +223,18 @@ function Game({ user }) {
         }
     }
 
+    /**
+     * Handles joining an existing lobby
+     * @async
+     * @function handleJoinLobby
+     * @param {string} lobbyId - ID of the lobby to join
+     * @param {boolean} hasPassword - Whether the lobby requires a password
+     * @throws {Error} When lobby join fails
+     * 
+     * @description
+     * Joins an existing lobby and navigates to the lobby view.
+     * Includes authentication checks and error handling.
+     */
     const handleJoinLobby = async (lobbyId, hasPassword) => {
         if (!user) {
             alert('Please log in to join a lobby');
@@ -167,6 +265,17 @@ function Game({ user }) {
         }
     }
 
+    /**
+     * Handles deleting a lobby (host only)
+     * @async
+     * @function handleDeleteLobby
+     * @param {string} lobbyId - ID of the lobby to delete
+     * @throws {Error} When lobby deletion fails
+     * 
+     * @description
+     * Deletes a lobby if the current user is the host. Includes confirmation
+     * dialog and refreshes the lobby list after successful deletion.
+     */
     const handleDeleteLobby = async (lobbyId) => {
         if (!confirm('Are you sure you want to delete this lobby?')) return;
 

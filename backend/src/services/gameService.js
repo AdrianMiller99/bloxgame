@@ -1,12 +1,73 @@
+/**
+ * @fileoverview Core game service for managing Tetris multiplayer game logic.
+ * Handles game creation, piece movement, rotation, line clearing, scoring, and real-time updates.
+ * 
+ * @author Tetris Game Team
+ * @version 1.0.0
+ */
+
 import { v4 as uuidv4 } from 'uuid'
 import { supabase } from '../lib/supabase.js'
 
+/**
+ * Service class for managing Tetris multiplayer game instances.
+ * Provides comprehensive game logic including piece movement, rotation, line clearing,
+ * scoring, control schemes, and real-time synchronization with database and clients.
+ * 
+ * @class GameService
+ */
 class GameService {
+  /**
+   * Initialize the GameService with empty game storage and interval tracking.
+   * 
+   * @constructor
+   */
   constructor() {
+    /**
+     * Map storing active game instances by game ID.
+     * @type {Map<string, Object>}
+     */
     this.games = new Map()
+    
+    /**
+     * Map storing fall interval timers by game ID for automatic piece dropping.
+     * @type {Map<string, NodeJS.Timeout>}
+     */
     this.fallIntervals = new Map()
   }
 
+  /**
+   * Create a new multiplayer Tetris game instance.
+   * Initializes the game board, generates initial pieces, sets up control scheme,
+   * and starts the automatic piece falling mechanism.
+   * 
+   * @param {string} player1Id - UUID of the first player (host)
+   * @param {string} player2Id - UUID of the second player (guest)
+   * @param {Object} [options={}] - Optional game configuration
+   * @param {string} [options.originalHostId] - Original host player ID for role tracking
+   * @param {string} [options.originalGuestId] - Original guest player ID for role tracking
+   * @param {string} [options.controlScheme='movement'] - Control scheme ('movement' or 'rotation')
+   * @param {number} [options.fallSpeed=1000] - Piece fall speed in milliseconds
+   * 
+   * @returns {Object} The created game object
+   * @returns {string} returns.id - Unique game identifier
+   * @returns {string} returns.status - Game status ('playing', 'paused', 'ended')
+   * @returns {Array<Array<string|null>>} returns.board - 20x10 game board matrix
+   * @returns {Object} returns.currentPiece - Currently active falling piece
+   * @returns {Object} returns.nextPiece - Next piece to be spawned
+   * @returns {number} returns.score - Current game score
+   * @returns {string} returns.player1Id - First player UUID
+   * @returns {string} returns.player2Id - Second player UUID
+   * @returns {string} returns.currentPlayerId - Currently active player UUID
+   * @returns {string} returns.controlScheme - Active control scheme
+   * @returns {number} returns.fallSpeed - Piece fall interval in milliseconds
+   * 
+   * @example
+   * const game = gameService.createGame('player1-uuid', 'player2-uuid', {
+   *   controlScheme: 'rotation',
+   *   fallSpeed: 800
+   * });
+   */
   createGame(player1Id, player2Id, options = {}) {
     const gameId = uuidv4()
     const game = {
@@ -31,6 +92,18 @@ class GameService {
     return game
   }
 
+  /**
+   * Start the automatic piece falling mechanism for a game.
+   * Creates a timer that moves the current piece down at regular intervals
+   * and synchronizes the game state with the database and connected clients.
+   * 
+   * @param {string} gameId - The unique identifier of the game
+   * 
+   * @throws {Error} Logs error if game is not found
+   * 
+   * @example
+   * gameService.startFallInterval('game-uuid-123');
+   */
   startFallInterval(gameId) {
     // Clear any existing interval
     if (this.fallIntervals.has(gameId)) {
@@ -66,6 +139,21 @@ class GameService {
     console.log('Fall interval started:', { gameId, intervalId: interval })
   }
 
+  /**
+   * Update game state in the database and broadcast changes to connected clients.
+   * Synchronizes the in-memory game state with the persistent database storage
+   * and notifies all connected clients via real-time channels.
+   * 
+   * @param {string} gameId - The unique identifier of the game
+   * @param {Object} game - The game object containing current state
+   * 
+   * @returns {Promise<void>} Resolves when update and broadcast are complete
+   * 
+   * @throws {Error} Logs database or broadcast errors but doesn't throw
+   * 
+   * @example
+   * await gameService.updateGameInDatabase('game-uuid-123', gameObject);
+   */
   async updateGameInDatabase(gameId, game) {
     try {
       // Update game in database
@@ -127,6 +215,23 @@ class GameService {
     }
   }
 
+  /**
+   * Move the current piece down by one row.
+   * If the piece cannot move down, it locks in place, clears lines,
+   * spawns the next piece, and checks for game over conditions.
+   * 
+   * @param {string} gameId - The unique identifier of the game
+   * 
+   * @returns {Promise<Object|null>} The updated game object, or null if invalid
+   * 
+   * @throws {Error} Logs errors but returns null on failure
+   * 
+   * @example
+   * const updatedGame = await gameService.movePieceDown('game-uuid-123');
+   * if (updatedGame) {
+   *   console.log('Piece moved to Y:', updatedGame.currentPiece.y);
+   * }
+   */
   async movePieceDown(gameId) {
     const game = this.games.get(gameId)
     if (!game || !game.currentPiece || !game.currentPiece.shape) {
@@ -168,6 +273,18 @@ class GameService {
     }
   }
 
+  /**
+   * Lock the current piece in place on the game board.
+   * Places the piece's blocks on the board, clears completed lines,
+   * and updates the database if lines were cleared.
+   * 
+   * @param {Object} game - The game object containing the current piece and board
+   * 
+   * @returns {Promise<void>} Resolves when piece is locked and lines are cleared
+   * 
+   * @example
+   * await gameService.lockPiece(gameObject);
+   */
   async lockPiece(game) {
     const { shape, x, y, color } = game.currentPiece;
     
@@ -193,6 +310,19 @@ class GameService {
     }
   }
 
+  /**
+   * Clear completed lines from the game board and update score.
+   * Identifies full rows, removes them, moves remaining blocks down,
+   * awards points, and increases game speed based on score thresholds.
+   * 
+   * @param {Object} game - The game object containing the board and score
+   * 
+   * @returns {number} The number of lines that were cleared
+   * 
+   * @example
+   * const linesCleared = gameService.clearLines(gameObject);
+   * console.log(`Cleared ${linesCleared} lines`);
+   */
   clearLines(game) {
     console.log('Board before line clearing:', JSON.parse(JSON.stringify(game.board)));
     let linesCleared = 0;
@@ -268,6 +398,22 @@ class GameService {
     return linesCleared;
   }
 
+  /**
+   * Move the current piece horizontally (left or right).
+   * Validates player permissions based on control scheme before allowing movement.
+   * Only players with movement control can use this function.
+   * 
+   * @param {string} gameId - The unique identifier of the game
+   * @param {string} playerId - The UUID of the player attempting the move
+   * @param {string} direction - The direction to move ('left' or 'right')
+   * 
+   * @returns {Promise<Object|null>} The updated game object, or null if invalid
+   * 
+   * @throws {Error} If player doesn't have movement control permissions
+   * 
+   * @example
+   * const updatedGame = await gameService.movePiece('game-uuid', 'player-uuid', 'left');
+   */
   async movePiece(gameId, playerId, direction) {
     const game = this.games.get(gameId)
     if (!game || game.status !== 'playing') return null
@@ -310,6 +456,21 @@ class GameService {
     return game
   }
 
+  /**
+   * Rotate the current piece clockwise by 90 degrees.
+   * Validates player permissions based on control scheme before allowing rotation.
+   * Only players with rotation control can use this function.
+   * 
+   * @param {string} gameId - The unique identifier of the game
+   * @param {string} playerId - The UUID of the player attempting the rotation
+   * 
+   * @returns {Promise<Object|null>} The updated game object, or null if invalid
+   * 
+   * @throws {Error} If player doesn't have rotation control permissions
+   * 
+   * @example
+   * const updatedGame = await gameService.rotatePiece('game-uuid', 'player-uuid');
+   */
   async rotatePiece(gameId, playerId) {
     const game = this.games.get(gameId)
     if (!game || game.status !== 'playing') return null
@@ -347,6 +508,22 @@ class GameService {
     return game
   }
 
+  /**
+   * Instantly drop the current piece to the lowest possible position.
+   * Validates player permissions based on control scheme before allowing hard drop.
+   * Only players with rotation control can use this function.
+   * Automatically locks the piece and spawns the next piece.
+   * 
+   * @param {string} gameId - The unique identifier of the game
+   * @param {string} playerId - The UUID of the player attempting the hard drop
+   * 
+   * @returns {Promise<Object|null>} The updated game object, or null if invalid
+   * 
+   * @throws {Error} If player doesn't have rotation control permissions
+   * 
+   * @example
+   * const updatedGame = await gameService.hardDrop('game-uuid', 'player-uuid');
+   */
   async hardDrop(gameId, playerId) {
     const game = this.games.get(gameId)
     if (!game || game.status !== 'playing') return null
@@ -402,10 +579,36 @@ class GameService {
     return game
   }
 
+  /**
+   * Create an empty 20x10 Tetris game board.
+   * Standard Tetris board dimensions with all cells initialized to null.
+   * 
+   * @returns {Array<Array<null>>} A 20x10 matrix filled with null values
+   * 
+   * @example
+   * const board = gameService.createEmptyBoard();
+   * console.log(board.length); // 20 rows
+   * console.log(board[0].length); // 10 columns
+   */
   createEmptyBoard() {
     return Array(20).fill().map(() => Array(10).fill(null))
   }
 
+  /**
+   * Generate a random Tetris piece (tetromino).
+   * Selects from the standard 7 Tetris pieces with their classic colors
+   * and positions them at the top center of the board.
+   * 
+   * @returns {Object} A piece object with shape, color, and initial position
+   * @returns {Array<Array<number>>} returns.shape - 2D array representing the piece shape
+   * @returns {string} returns.color - Hex color code for the piece
+   * @returns {number} returns.x - Initial horizontal position (3 = center)
+   * @returns {number} returns.y - Initial vertical position (0 = top)
+   * 
+   * @example
+   * const piece = gameService.generatePiece();
+   * // Returns: { shape: [[1,1,1,1]], color: '#00f0f0', x: 3, y: 0 } for I-piece
+   */
   generatePiece() {
     const pieces = [
       { shape: [[1, 1, 1, 1]], color: '#00f0f0' },    // I
@@ -425,6 +628,25 @@ class GameService {
     }
   }
 
+  /**
+   * Check if a piece can be placed at a specific position on the board.
+   * Validates that the piece doesn't collide with existing blocks or board boundaries.
+   * 
+   * @param {Array<Array<string|null>>} board - The game board matrix
+   * @param {Object} piece - The piece to validate
+   * @param {Array<Array<number>>} piece.shape - 2D array representing the piece shape
+   * @param {number} piece.x - Horizontal position to check
+   * @param {number} piece.y - Vertical position to check
+   * 
+   * @returns {boolean} True if the move is valid, false otherwise
+   * 
+   * @example
+   * const isValid = gameService.isValidMove(board, {
+   *   shape: [[1,1,1,1]], 
+   *   x: 3, 
+   *   y: 5
+   * });
+   */
   isValidMove(board, piece) {
     if (!piece || !piece.shape) {
       console.error('Invalid piece object:', piece)
@@ -454,6 +676,19 @@ class GameService {
     return true
   }
 
+  /**
+   * Rotate a 2D matrix 90 degrees clockwise.
+   * Used for rotating Tetris pieces. Transforms an m×n matrix into an n×m matrix.
+   * 
+   * @param {Array<Array<number>>} matrix - The 2D matrix to rotate
+   * 
+   * @returns {Array<Array<number>>} The rotated matrix
+   * 
+   * @example
+   * const original = [[1,1,1], [0,1,0]]; // T-piece
+   * const rotated = gameService.rotateMatrix(original);
+   * // Returns: [[0,1], [1,1], [0,1]]
+   */
   rotateMatrix(matrix) {
     // For a matrix of size rows × cols, the rotated matrix will be of size cols × rows
     const rows = matrix.length
@@ -475,6 +710,23 @@ class GameService {
     return rotated
   }
 
+  /**
+   * Save the final game score to the database.
+   * Records the game results including player IDs, final score, and lines cleared.
+   * 
+   * @param {Object} game - The completed game object
+   * @param {string} game.player1Id - UUID of the first player
+   * @param {string} game.player2Id - UUID of the second player
+   * @param {number} game.score - Final game score
+   * @param {number} [game.linesCleared=0] - Total lines cleared during the game
+   * @param {string} [game.lobbyId] - Associated lobby ID if applicable
+   * 
+   * @returns {Promise<boolean>} True if save was successful, false otherwise
+   * 
+   * @example
+   * const success = await gameService.saveScoreForGame(completedGame);
+   * if (success) console.log('Score saved successfully');
+   */
   async saveScoreForGame(game) {
     const { data, error } = await supabase
       .from('game_scores')
@@ -493,4 +745,13 @@ class GameService {
   }
 }
 
+/**
+ * Singleton instance of the GameService class.
+ * Provides a centralized game management system for the entire application.
+ * 
+ * @type {GameService}
+ * @example
+ * import { gameService } from './services/gameService.js';
+ * const newGame = gameService.createGame('player1-id', 'player2-id');
+ */
 export const gameService = new GameService()
