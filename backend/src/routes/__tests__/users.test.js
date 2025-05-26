@@ -7,7 +7,7 @@ process.env.NODE_ENV = 'test';
 let app;
 const mockUserId = '123e4567-e89b-12d3-a456-426614174000'; // Valid UUID
 const nonExistentId = '00000000-0000-0000-0000-000000000000'; // Valid UUID format for non-existence
-const newUserId = '456e7890-e89b-12d3-a456-426614174001'; // Valid UUID for new user test
+const newUserId = '999e7890-e89b-12d3-a456-426614174999'; // Valid UUID for new user test (different from lobby tests)
 const getUserId = '789e0123-e89b-12d3-a456-426614174002'; // Valid UUID for get user test
 
 beforeAll(async () => {
