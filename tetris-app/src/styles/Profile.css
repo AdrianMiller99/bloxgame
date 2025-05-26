@@ -134,4 +134,56 @@
 .profile-no-user {
   padding-top: 40px;
   text-align: center;
+}
+
+@media (max-width: 1000px) {
+  .profile-content {
+    max-width: 80vw;
+  }
+}
+
+@media (max-width: 800px) {
+  .profile-container {
+    padding: 0;
+    width: 100vw;
+    height: auto;
+    min-height: 100vh;
+    justify-content: flex-start;
+  }
+  .profile-content {
+    max-width: 90vw;
+    padding: 80px 8px 16px 8px;
+  }
+  .profile-box {
+    padding: 1.2rem 0.5rem;
+    border-radius: 10px;
+  }
+  .profile-main-row {
+    flex-direction: column;
+    gap: 16px;
+    align-items: center;
+  }
+  .profile-avatar {
+    height: 20vh;
+    width: auto;
+    margin: 0 auto 12px auto;
+    display: block;
+  }
+  .profile-info-box {
+    gap: 10px;
+    font-size: 1em;
+  }
+  .profile-title, .profile-content h2 {
+    font-size: 1.3rem;
+    margin-top: 24px;
+    margin-bottom: 16px;
+  }
+  .profile-username-input {
+    font-size: 1em;
+    padding: 4px 6px;
+  }
+  .profile-save-btn {
+    padding: 7px 16px;
+    font-size: 0.95em;
+  }
 } 

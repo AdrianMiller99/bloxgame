@@ -49,7 +49,6 @@
   display: inline;
 }
 
-
 .personal-highscore .rank {
   margin-left: 8px;
   color: #ffffff;
@@ -123,3 +122,43 @@
 .button-pages:hover {
   color: #646cff;
 } 
+
+@media (max-width: 900px) {
+  .scores-container {
+    padding: 0;
+    width: 100vw;
+    height: auto;
+    min-height: 100vh;
+    justify-content: flex-start;
+  }
+  .scores-content {
+    max-width: 90vw;
+    padding: 80px 8px 16px 8px;
+  }
+} 
+
+@media (max-width: 600px) {
+  .scores-content {
+    align-items: center;
+    text-align: center;
+  }
+  .tabs {
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    gap: 0.5rem;
+  }
+  .pagination {
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    gap: 0.5rem;
+  }
+  .personal-highscore {
+    align-items: center;
+    width: 100%;
+    text-align: center;
+    flex-direction: column;
+    padding-top: 0rem;
+  }
+}
