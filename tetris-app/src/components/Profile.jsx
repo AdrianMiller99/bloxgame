@@ -40,9 +40,13 @@ function Profile({ user }) {
     return (
       <div>
         <Header user={null} />
-        <div className="scores-container profile-no-user">
-          <h2>Profile</h2>
-          <p>You're not logged in.</p>
+        <div className="profile-container">
+          <div className="profile-content">
+              <div className="profile-no-user">
+              <h2>Profile</h2>
+              <p>You're not logged in.</p>
+            </div>
+          </div>
         </div>
       </div>
     )
