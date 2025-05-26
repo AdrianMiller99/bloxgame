@@ -214,6 +214,30 @@ function TetrisBoard({ gameId, playerId, isPlayer1, controlScheme }) {
     }
   }
 
+  useEffect(() => {
+    // Add beforeunload event listener
+    const handleBeforeUnload = async (e) => {
+      // If game is active, show confirmation dialog
+      if (gameState && gameState.status === 'playing') {
+        e.preventDefault();
+        e.returnValue = '';
+        
+        // Try to end the game gracefully
+        try {
+          await handleLeaveGame();
+        } catch (error) {
+          console.error('Error handling browser close:', error);
+        }
+      }
+    };
+
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    
+    return () => {
+      window.removeEventListener('beforeunload', handleBeforeUnload);
+    };
+  }, [gameState]);
+
   if (!gameState) return <div className="loading">Loading game...</div>
 
   console.log('Rendering with game state:', gameState)
