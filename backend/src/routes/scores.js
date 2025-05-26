@@ -40,10 +40,14 @@ router.get('/user/:userId', async (req, res) => {
       .order('score', { ascending: false })
       .range(from, to)
 
-    if (error) return res.status(500).json({ error: error.message })
-    res.json({ data, total: count })
+    if (error) {
+      console.error('Supabase error:', error);
+      return res.status(500).json({ error: error.message });
+    }
+    res.json({ data, total: count });
   } catch (err) {
-    res.status(500).json({ error: err.message })
+    console.error('Server error:', err);
+    res.status(500).json({ error: err.message });
   }
 })
 
