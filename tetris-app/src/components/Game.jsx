@@ -1,4 +1,4 @@
-import {useEffect, useState} from 'react'
+import {useEffect, useState, useRef} from 'react'
 import {useNavigate, useLocation} from 'react-router-dom'
 import Header from './Header'
 import CreateLobbyModal from './CreateLobbyModal'
@@ -19,6 +19,10 @@ function Game({ user }) {
     const [loading, setLoading] = useState(true)
     const [gameId, setGameId] = useState(null)
     const [userCreated, setUserCreated] = useState(false)
+    const [isCreatingGuest, setIsCreatingGuest] = useState(false)
+    const [guestUserError, setGuestUserError] = useState(null)
+    const [guestUser, setGuestUser] = useState(null)
+    const isCreatingGuestRef = useRef(false)
 
     useEffect(() => {
         console.log('Game component mounted with user:', user);
@@ -60,35 +64,86 @@ function Game({ user }) {
                 })
         }
 
-        // Gast-API nur aufrufen, wenn guestId noch nicht gesetzt ist und noch nicht erstellt wurde
-        if (isGuest && !userCreated) {
-            const storedGuestId = localStorage.getItem('guestId')
-            const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+        // Create guest user if needed
+        const createGuestUser = async () => {
+            if (isGuest && !userCreated && !isCreatingGuestRef.current) {
+                isCreatingGuestRef.current = true;
+                setIsCreatingGuest(true);
+                setGuestUserError(null);
+                const storedGuestId = localStorage.getItem('guestId');
+                const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-            if (!storedGuestId || !uuidRegex.test(storedGuestId)) {
-                const newGuestId = uuidv4()
-                localStorage.setItem('guestId', newGuestId)
-                setGuestId(newGuestId)
+                try {
+                    let guestIdToUse;
+                    if (!storedGuestId || !uuidRegex.test(storedGuestId)) {
+                        guestIdToUse = uuidv4();
+                        localStorage.setItem('guestId', guestIdToUse);
+                        setGuestId(guestIdToUse);
+                    } else {
+                        guestIdToUse = storedGuestId;
+                    }
 
-                fetch(`${API_URL}/api/users`, {
-                    method: 'POST',
-                    headers: {'Content-Type': 'application/json'},
-                    body: JSON.stringify({
-                        id: newGuestId,
-                        email: '',
-                        username: `Guest-${Math.floor(Math.random() * 10000)}`
-                    }),
-                })
-                .then(() => setUserCreated(true))
-                .catch(error => {
-                    console.error('Error creating guest user:', error)
-                })
-            } else {
-                setGuestId(storedGuestId)
-                setUserCreated(true)
+                    // First check if the guest user already exists
+                    const checkResponse = await fetch(`${API_URL}/api/users/${guestIdToUse}`);
+                    if (checkResponse.ok) {
+                        // User exists, we're good
+                        const userData = await checkResponse.json();
+                        setGuestUser(userData);
+                        setGuestId(guestIdToUse);
+                        setUserCreated(true);
+                        setIsCreatingGuest(false);
+                        return;
+                    }
+
+                    // Create new guest user
+                    const response = await fetch(`${API_URL}/api/users`, {
+                        method: 'POST',
+                        headers: {'Content-Type': 'application/json'},
+                        body: JSON.stringify({
+                            id: guestIdToUse,
+                            email: '',
+                            username: `Guest-${Math.floor(Math.random() * 10000)}`
+                        }),
+                    });
+
+                    if (!response.ok) {
+                        const errorData = await response.json();
+                        console.error('Failed to create guest user:', errorData);
+                        throw new Error(errorData.error || 'Failed to create guest user');
+                    }
+
+                    const createdUser = await response.json();
+                    console.log('Created guest user:', createdUser);
+
+                    // Wait a moment to ensure the user is created in the database
+                    await new Promise(resolve => setTimeout(resolve, 1000));
+
+                    // Verify the user was created
+                    const verifyResponse = await fetch(`${API_URL}/api/users/${guestIdToUse}`);
+                    if (!verifyResponse.ok) {
+                        console.error('Guest user verification failed:', await verifyResponse.text());
+                        throw new Error('Guest user creation verification failed');
+                    }
+
+                    const userData = await verifyResponse.json();
+                    console.log('Verified guest user:', userData);
+                    setGuestUser(userData);
+                    setGuestId(guestIdToUse);
+                    setUserCreated(true);
+                } catch (error) {
+                    console.error('Error creating guest user:', error);
+                    setGuestUserError(error.message);
+                    localStorage.removeItem('guestId');
+                    alert('Failed to create guest user. Please try again.');
+                } finally {
+                    isCreatingGuestRef.current = false;
+                    setIsCreatingGuest(false);
+                }
             }
-        }
-    }, [user, isGuest, navigate, userCreated])
+        };
+
+        createGuestUser();
+    }, [user, isGuest, userCreated]);
 
     useEffect(() => {
         fetchLobbies()
@@ -174,10 +229,30 @@ function Game({ user }) {
     const currentPlayerId = isGuest ? guestId : user?.id
 
     const handleJoinLobby = async (lobbyId, hasPassword) => {
+        if (isGuest) {
+            if (!userCreated || isCreatingGuest) {
+                alert('Please wait while we set up your guest account...');
+                return;
+            }
+            if (guestUserError) {
+                alert('There was an error setting up your guest account. Please try refreshing the page.');
+                return;
+            }
+            if (!guestUser) {
+                alert('Please wait while we verify your guest account...');
+                return;
+            }
+        }
+
+        const playerIdToUse = isGuest ? guestUser.id : user?.id;
+        if (!playerIdToUse) {
+            alert('Unable to join lobby: No valid player ID');
+            return;
+        }
+
         if (hasPassword) {
-            // For simplicity, we're not implementing the password prompt UI in this example
-            const password = prompt('Please enter the lobby password:')
-            if (!password) return
+            const password = prompt('Please enter the lobby password:');
+            if (!password) return;
 
             try {
                 const response = await fetch(`${API_URL}/api/lobbies/${lobbyId}/join`, {
@@ -186,20 +261,21 @@ function Game({ user }) {
                         'Content-Type': 'application/json',
                     },
                     body: JSON.stringify({
-                        playerId: currentPlayerId,
+                        playerId: playerIdToUse,
                         password
                     }),
-                })
+                });
 
                 if (!response.ok) {
-                    const errorData = await response.json()
-                    alert(errorData.error || 'Failed to join lobby')
-                    return
+                    const errorData = await response.json();
+                    alert(errorData.error || 'Failed to join lobby');
+                    return;
                 }
 
-                navigate(`/lobby/${lobbyId}`)
+                navigate(`/lobby/${lobbyId}`);
             } catch (error) {
-                console.error('Error joining lobby:', error.message)
+                console.error('Error joining lobby:', error.message);
+                alert('Failed to join lobby. Please try again.');
             }
         } else {
             try {
@@ -209,22 +285,23 @@ function Game({ user }) {
                         'Content-Type': 'application/json',
                     },
                     body: JSON.stringify({
-                        playerId: currentPlayerId
+                        playerId: playerIdToUse
                     }),
-                })
+                });
 
                 if (!response.ok) {
-                    const errorData = await response.json()
-                    alert(errorData.error || 'Failed to join lobby')
-                    return
+                    const errorData = await response.json();
+                    alert(errorData.error || 'Failed to join lobby');
+                    return;
                 }
 
-                navigate(`/lobby/${lobbyId}`)
+                navigate(`/lobby/${lobbyId}`);
             } catch (error) {
-                console.error('Error joining lobby:', error.message)
+                console.error('Error joining lobby:', error.message);
+                alert('Failed to join lobby. Please try again.');
             }
         }
-    }
+    };
 
     const handleDeleteLobby = async (lobbyId) => {
         if (!confirm('Are you sure you want to delete this lobby?')) return;

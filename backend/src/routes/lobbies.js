@@ -113,34 +113,11 @@ router.get('/:id', async (req, res) => {
 
 // Join a lobby
 router.post('/:id/join', async (req, res) => {
+  const { id } = req.params
+  const { playerId, password } = req.body
+  console.log('Joining lobby:', { lobbyId: id, playerId })
+
   try {
-    const { id } = req.params
-    const { playerId, password } = req.body
-    console.log('Joining lobby:', { lobbyId: id, playerId })
-
-    if (!playerId) {
-      console.error('Missing player ID')
-      return res.status(400).json({ error: 'Player ID is required' })
-    }
-
-    // Check if player is already in a game
-    const { data: existingGame, error: gameCheckError } = await supabase
-      .from('games')
-      .select('*')
-      .or(`player1_id.eq.${playerId},player2_id.eq.${playerId}`)
-      .eq('status', 'playing')
-      .single()
-
-    if (gameCheckError && gameCheckError.code !== 'PGRST116') {
-      console.error('Error checking existing game:', gameCheckError)
-      return res.status(500).json({ error: gameCheckError.message })
-    }
-
-    if (existingGame) {
-      console.log('Player is already in a game:', existingGame)
-      return res.status(400).json({ error: 'Player is already in a game' })
-    }
-
     // Get the lobby
     const { data: lobby, error: lobbyError } = await supabase
       .from('lobbies')
@@ -150,77 +127,95 @@ router.post('/:id/join', async (req, res) => {
 
     if (lobbyError) {
       console.error('Error fetching lobby:', lobbyError)
-      return res.status(500).json({ error: lobbyError.message })
+      return res.status(500).json({ error: 'Error fetching lobby' })
     }
 
     if (!lobby) {
-      console.error('Lobby not found')
       return res.status(404).json({ error: 'Lobby not found' })
     }
 
+    console.log('Lobby status:', { id: lobby.id, is_active: lobby.is_active, host_id: lobby.host_id, player2_id: lobby.player2_id })
+
     if (!lobby.is_active) {
-      console.error('Lobby is not active')
-      return res.status(400).json({ error: 'Lobby is not active' })
+      return res.status(400).json({ error: 'This lobby is no longer active' })
     }
 
-    // If the player is the host, they can always join their own lobby
-    if (lobby.host_id === playerId) {
-      console.log('Host joining their own lobby')
-      return res.json(lobby)
+    // Verify player exists with retries
+    let playerExists = false
+    let retries = 3
+    let delay = 1000 // Start with 1 second delay
+
+    while (retries > 0 && !playerExists) {
+      const { data: player, error: playerError } = await supabase
+        .from('users')
+        .select('id')
+        .eq('id', playerId)
+        .single()
+
+      if (playerError && playerError.code !== 'PGRST116') {
+        console.error('Error verifying player:', playerError)
+        return res.status(500).json({ error: 'Error verifying player' })
+      }
+
+      if (player) {
+        playerExists = true
+        break
+      }
+
+      console.log(`Player not found, retrying... (${retries} attempts left)`)
+      await new Promise(resolve => setTimeout(resolve, delay))
+      delay *= 2 // Exponential backoff
+      retries--
     }
 
-    // For non-host players, check if the lobby is full
-    if (lobby.player2_id) {
-      console.error('Lobby is full')
-      return res.status(400).json({ error: 'Lobby is full' })
+    if (!playerExists) {
+      console.error('Player not found after retries:', playerId)
+      return res.status(400).json({ error: 'Player not found. Please refresh the page and try again.' })
     }
 
-    // Check password if required
-    if (lobby.password && lobby.password !== password) {
-      console.error('Incorrect password')
-      return res.status(403).json({ error: 'Incorrect password' })
+    // Check if player is already in a game
+    const { data: existingGame, error: gameError } = await supabase
+      .from('games')
+      .select('id')
+      .or(`player1_id.eq.${playerId},player2_id.eq.${playerId}`)
+      .eq('status', 'active')
+      .single()
+
+    if (gameError && gameError.code !== 'PGRST116') {
+      console.error('Error checking existing game:', gameError)
+      return res.status(500).json({ error: 'Error checking existing game' })
     }
 
-    // Update the lobby with the new player
+    if (existingGame) {
+      return res.status(400).json({ error: 'You are already in a game' })
+    }
+
+    // Check if lobby is password protected
+    if (lobby.password) {
+      if (!password) {
+        return res.status(400).json({ error: 'This lobby requires a password' })
+      }
+      if (password !== lobby.password) {
+        return res.status(400).json({ error: 'Invalid password' })
+      }
+    }
+
+    // Update lobby with new player
     const { data: updatedLobby, error: updateError } = await supabase
       .from('lobbies')
-      .update({
-        player2_id: playerId,
-        guest_control_scheme: 'rotation' // Default to rotation for guest
-      })
+      .update({ player2_id: playerId })
       .eq('id', id)
       .select()
       .single()
 
     if (updateError) {
       console.error('Error updating lobby:', updateError)
-      return res.status(500).json({ error: updateError.message })
-    }
-
-    console.log('Lobby updated:', updatedLobby)
-
-    // Broadcast the update to all clients in real-time
-    try {
-      const { error: broadcastError } = await supabase
-        .channel(`lobby_${id}`)
-        .send({
-          type: 'broadcast',
-          event: 'lobby_update',
-          payload: updatedLobby
-        })
-
-      if (broadcastError) {
-        console.error('Error broadcasting lobby update:', broadcastError)
-      } else {
-        console.log('Lobby update broadcasted successfully')
-      }
-    } catch (broadcastError) {
-      console.error('Error broadcasting lobby update:', broadcastError)
+      return res.status(500).json({ error: 'Error updating lobby' })
     }
 
     res.json(updatedLobby)
   } catch (error) {
-    console.error('Error in POST /lobbies/:id/join:', error)
+    console.error('Error in join lobby:', error)
     res.status(500).json({ error: error.message })
   }
 })
