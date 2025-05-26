@@ -21,6 +21,9 @@ To run this project locally, you need **two separate `.env` files**:
 These files contain sensitive configuration data including database credentials, API keys, and authentication secrets that are required for the application to function properly.
 
 **For Professor König**: If you need to run this project locally and require the contents of these `.env` files, please contact Adrian Miller at **adrian.miller@students.fhnw.ch** via email.
+
+Also, you'll need to make sure to isntall all necessary npm packages. To do that just open up the `backend/` folder and enter `npm install`. Then do the same for the `tetris-app/` folder which is where our frontend is.
+Now you just need to start the backend and the frontend by running `npm run dev` in their respective folders.
   
 ## Important Information for Grader (Professor König)
 
