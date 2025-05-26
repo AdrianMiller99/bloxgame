@@ -35,7 +35,8 @@ router.get('/:id', async (req, res) => {
         {
           originalHostId: gameData.original_host_id,
           originalGuestId: gameData.original_guest_id,
-          controlScheme: gameData.control_scheme || 'movement'
+          controlScheme: gameData.control_scheme || 'movement',
+          fallSpeed: gameData.fall_speed || 1000
         }
       )
       
@@ -135,7 +136,8 @@ router.post('/from-lobby', async (req, res) => {
         original_host_id: game.originalHostId,
         original_guest_id: game.originalGuestId,
         lobby_id: lobbyId,
-        control_scheme: game.controlScheme
+        control_scheme: game.controlScheme,
+        fall_speed: game.fallSpeed
       }])
       .select()
       .single()
@@ -290,7 +292,7 @@ router.post('/:id/move', async (req, res) => {
       originalHostId: gameData.original_host_id,
       originalGuestId: gameData.original_guest_id,
       controlScheme: gameData.control_scheme || 'movement',
-      fallSpeed: 1000 // Default fall speed in memory
+      fallSpeed: gameData.fall_speed || 1000
     }
     
     console.log('Created game object in memory:', {
@@ -377,7 +379,7 @@ router.post('/:id/rotate', async (req, res) => {
       originalHostId: gameData.original_host_id,
       originalGuestId: gameData.original_guest_id,
       controlScheme: gameData.control_scheme || 'movement',
-      fallSpeed: 1000 // Default fall speed
+      fallSpeed: gameData.fall_speed || 1000
     }
     
     // Store in memory for rotatePiece to use
@@ -455,7 +457,7 @@ router.post('/:id/hard-drop', async (req, res) => {
       originalHostId: gameData.original_host_id,
       originalGuestId: gameData.original_guest_id,
       controlScheme: gameData.control_scheme || 'movement',
-      fallSpeed: 1000 // Default fall speed
+      fallSpeed: gameData.fall_speed || 1000
     }
     
     // Store in memory for hardDrop to use
@@ -543,7 +545,7 @@ router.post('/:id/end', async (req, res) => {
       originalHostId: gameData.original_host_id,
       originalGuestId: gameData.original_guest_id,
       controlScheme: gameData.control_scheme || 'movement',
-      fallSpeed: 1000 // Default fall speed
+      fallSpeed: gameData.fall_speed || 1000
     }
     
     // Store in memory

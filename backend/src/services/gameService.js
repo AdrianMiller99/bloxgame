@@ -80,7 +80,8 @@ class GameService {
           status: game.status,
           original_host_id: game.originalHostId,
           original_guest_id: game.originalGuestId,
-          control_scheme: game.controlScheme
+          control_scheme: game.controlScheme,
+          fall_speed: game.fallSpeed
         })
         .eq('id', gameId)
         .select()
@@ -111,7 +112,8 @@ class GameService {
             current_player_id: game.currentPlayerId,
             original_host_id: game.originalHostId,
             original_guest_id: game.originalGuestId,
-            control_scheme: game.controlScheme
+            control_scheme: game.controlScheme,
+            fall_speed: game.fallSpeed
           }
         })
       
