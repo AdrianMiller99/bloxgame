@@ -1,0 +1,42 @@
+<svg width="330" height="488" viewBox="0 0 330 488" fill="none" xmlns="http://www.w3.org/2000/svg">
+<rect width="60" height="60" transform="matrix(1 0 0 -1 90 248)" fill="#00F0F0"/>
+<rect width="60" height="60" transform="matrix(1 0 0 -1 90 248)" stroke="#00F0F0"/>
+<rect width="60" height="60" transform="matrix(1 0 0 -1 90 188)" fill="#00F0F0"/>
+<rect width="60" height="60" transform="matrix(1 0 0 -1 90 188)" stroke="#00F0F0"/>
+<rect width="60" height="60" transform="matrix(1 0 0 -1 90 128)" fill="#00F0F0"/>
+<rect width="60" height="60" transform="matrix(1 0 0 -1 90 128)" stroke="#00F0F0"/>
+<rect width="60" height="60" transform="matrix(1 0 0 -1 90 68)" fill="#00F0F0"/>
+<rect width="60" height="60" transform="matrix(1 0 0 -1 90 68)" stroke="#00F0F0"/>
+<rect width="60" height="60" transform="matrix(1 0 0 -1 90 488)" fill="#00F0F0"/>
+<rect width="60" height="60" transform="matrix(1 0 0 -1 90 488)" stroke="#00F0F0"/>
+<rect width="60" height="60" transform="matrix(1 0 0 -1 90 428)" fill="#00F0F0"/>
+<rect width="60" height="60" transform="matrix(1 0 0 -1 90 428)" stroke="#00F0F0"/>
+<rect width="60" height="60" transform="matrix(1 0 0 -1 90 368)" fill="#00F0F0"/>
+<rect width="60" height="60" transform="matrix(1 0 0 -1 90 368)" stroke="#00F0F0"/>
+<rect width="60" height="60" transform="matrix(1 0 0 -1 90 308)" fill="#00F0F0"/>
+<rect width="60" height="60" transform="matrix(1 0 0 -1 90 308)" stroke="#00F0F0"/>
+<rect width="60" height="60" transform="matrix(0 1 1 0 270 128)" fill="#00F000"/>
+<rect width="60" height="60" transform="matrix(0 1 1 0 150 188)" fill="#00F000"/>
+<rect width="60" height="60" transform="matrix(0 1 1 0 210 128)" fill="#00F000"/>
+<rect width="60" height="60" transform="matrix(0 1 1 0 210 188)" fill="#00F000"/>
+<rect x="210" y="248" width="60" height="60" transform="rotate(90 210 248)" fill="#F00000"/>
+<rect x="210" y="248" width="60" height="60" transform="rotate(90 210 248)" stroke="#F00000"/>
+<rect x="330" y="308" width="60" height="60" transform="rotate(90 330 308)" fill="#F00000"/>
+<rect x="330" y="308" width="60" height="60" transform="rotate(90 330 308)" stroke="#F00000"/>
+<rect x="270" y="248" width="60" height="60" transform="rotate(90 270 248)" fill="#F00000"/>
+<rect x="270" y="248" width="60" height="60" transform="rotate(90 270 248)" stroke="#F00000"/>
+<rect x="270" y="308" width="60" height="60" transform="rotate(90 270 308)" fill="#F00000"/>
+<rect x="270" y="308" width="60" height="60" transform="rotate(90 270 308)" stroke="#F00000"/>
+<rect x="210" y="8" width="60" height="60" transform="rotate(90 210 8)" fill="#F00000"/>
+<rect x="210" y="8" width="60" height="60" transform="rotate(90 210 8)" stroke="#F00000"/>
+<rect x="330" y="68" width="60" height="60" transform="rotate(90 330 68)" fill="#F00000"/>
+<rect x="330" y="68" width="60" height="60" transform="rotate(90 330 68)" stroke="#F00000"/>
+<rect x="270" y="8" width="60" height="60" transform="rotate(90 270 8)" fill="#F00000"/>
+<rect x="270" y="8" width="60" height="60" transform="rotate(90 270 8)" stroke="#F00000"/>
+<rect x="270" y="68" width="60" height="60" transform="rotate(90 270 68)" fill="#F00000"/>
+<rect x="270" y="68" width="60" height="60" transform="rotate(90 270 68)" stroke="#F00000"/>
+<rect width="60" height="60" transform="matrix(0 1 1 0 270 368)" fill="#00F000"/>
+<rect width="60" height="60" transform="matrix(0 1 1 0 150 428)" fill="#00F000"/>
+<rect width="60" height="60" transform="matrix(0 1 1 0 210 368)" fill="#00F000"/>
+<rect width="60" height="60" transform="matrix(0 1 1 0 210 428)" fill="#00F000"/>
+</svg>
