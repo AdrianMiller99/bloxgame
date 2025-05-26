@@ -183,136 +183,141 @@ function LobbyView({ user }) {
       return;
     }
 
-    // Subscribe to lobby updates using broadcast channel
-    const channel = supabase
-      .channel(`lobby_${lobbyId}`)
-      .on(
-        'broadcast',
-        { event: 'lobby_update' },
-        async (payload) => {
-          console.log('Lobby broadcast update:', payload)
-          if (payload.payload) {
-            const updatedLobby = payload.payload
-            console.log('Lobby state updated:', updatedLobby)
-            setLobby(updatedLobby)
-            
-            // Update control schemes when lobby updates
-            if (updatedLobby.host_control_scheme) {
-              setHostControlScheme(updatedLobby.host_control_scheme)
-            }
-            if (updatedLobby.guest_control_scheme) {
-              setGuestControlScheme(updatedLobby.guest_control_scheme)
-            }
-            
-            // If a game has been created, update the gameId
-            if (updatedLobby.current_game_id) {
-              setGameId(updatedLobby.current_game_id)
-            }
-            
-            // Fetch player names when lobby updates
-            if (updatedLobby.host_id) {
-              const { data: hostData } = await supabase
-                .from('users')
-                .select('username')
-                .eq('id', updatedLobby.host_id)
-                .single()
-              setPlayer1Name(hostData?.username || 'Anonymous')
-            }
-            
-            if (updatedLobby.player2_id) {
-              const { data: player2Data } = await supabase
-                .from('users')
-                .select('username')
-                .eq('id', updatedLobby.player2_id)
-                .single()
-              setPlayer2Name(player2Data?.username || 'Anonymous')
-            }
-          }
-        }
-      )
-      // Listen for game start broadcasts
-      .on(
-        'broadcast',
-        { event: 'game_start' },
-        (payload) => {
-          console.log('Game start broadcast received:', payload)
-          if (payload.payload && payload.payload.gameId) {
-            console.log('Setting game ID from broadcast:', payload.payload.gameId)
-            setGameId(payload.payload.gameId)
-            
-            // Also update the lobby state if available
-            if (payload.payload.lobby) {
-              setLobby(payload.payload.lobby)
-            }
-          }
-        }
-      )
-      // Also keep the postgres changes subscription as a fallback
-      .on(
-        'postgres_changes',
-        {
-          event: '*',
-          schema: 'public',
-          table: 'lobbies',
-          filter: `id=eq.${lobbyId}`
-        },
-        async (payload) => {
-          console.log('Lobby database update:', payload)
-          if (payload.new) {
-            console.log('Lobby state updated from database:', payload.new)
-            setLobby(payload.new)
-            
-            // If a game has been created, update the gameId
-            if (payload.new.current_game_id) {
-              setGameId(payload.new.current_game_id)
-            }
-            
-            // Fetch player names when lobby updates
-            if (payload.new.host_id) {
-              const { data: hostData } = await supabase
-                .from('users')
-                .select('username')
-                .eq('id', payload.new.host_id)
-                .single()
-              setPlayer1Name(hostData?.username || 'Anonymous')
-            }
-            
-            if (payload.new.player2_id) {
-              const { data: player2Data } = await supabase
-                .from('users')
-                .select('username')
-                .eq('id', payload.new.player2_id)
-                .single()
-              setPlayer2Name(player2Data?.username || 'Anonymous')
-            }
-          }
-        }
-      )
-      .subscribe((status) => {
-        console.log('Lobby subscription status:', status)
-      })
+    let channel;
+    let gameChannel;
 
-    // Subscribe to game updates
-    const gameChannel = supabase
-      .channel(`game_${lobbyId}`)
-      .on(
-        'postgres_changes',
-        {
-          event: '*',
-          schema: 'public',
-          table: 'games',
-          filter: `lobby_id=eq.${lobbyId}`
-        },
-        (payload) => {
-          console.log('Game update:', payload)
-          if (payload.new) {
-            setGameId(payload.new.id)
+    const setupSubscriptions = async () => {
+      // Subscribe to lobby updates using broadcast channel
+      channel = supabase
+        .channel(`lobby_${lobbyId}`)
+        .on(
+          'broadcast',
+          { event: 'lobby_update' },
+          async (payload) => {
+            console.log('Lobby broadcast update:', payload)
+            if (payload.payload) {
+              const updatedLobby = payload.payload
+              console.log('Lobby state updated:', updatedLobby)
+              setLobby(updatedLobby)
+              
+              // Update control schemes when lobby updates
+              if (updatedLobby.host_control_scheme) {
+                setHostControlScheme(updatedLobby.host_control_scheme)
+              }
+              if (updatedLobby.guest_control_scheme) {
+                setGuestControlScheme(updatedLobby.guest_control_scheme)
+              }
+              
+              // If a game has been created, update the gameId
+              if (updatedLobby.current_game_id) {
+                setGameId(updatedLobby.current_game_id)
+              }
+              
+              // Fetch player names when lobby updates
+              if (updatedLobby.host_id) {
+                const { data: hostData } = await supabase
+                  .from('users')
+                  .select('username')
+                  .eq('id', updatedLobby.host_id)
+                  .single()
+                setPlayer1Name(hostData?.username || 'Anonymous')
+              }
+              
+              if (updatedLobby.player2_id) {
+                const { data: player2Data } = await supabase
+                  .from('users')
+                  .select('username')
+                  .eq('id', updatedLobby.player2_id)
+                  .single()
+                setPlayer2Name(player2Data?.username || 'Anonymous')
+              }
+            }
           }
-        }
-      )
-      .subscribe((status) => {
-        console.log('Game subscription status:', status)
-      })
+        )
+        .on(
+          'broadcast',
+          { event: 'game_start' },
+          (payload) => {
+            console.log('Game start broadcast received:', payload)
+            if (payload.payload && payload.payload.gameId) {
+              console.log('Setting game ID from broadcast:', payload.payload.gameId)
+              setGameId(payload.payload.gameId)
+              
+              // Also update the lobby state if available
+              if (payload.payload.lobby) {
+                setLobby(payload.payload.lobby)
+              }
+            }
+          }
+        )
+        .on(
+          'postgres_changes',
+          {
+            event: '*',
+            schema: 'public',
+            table: 'lobbies',
+            filter: `id=eq.${lobbyId}`
+          },
+          async (payload) => {
+            console.log('Lobby database update:', payload)
+            if (payload.new) {
+              console.log('Lobby state updated from database:', payload.new)
+              setLobby(payload.new)
+              
+              // If a game has been created, update the gameId
+              if (payload.new.current_game_id) {
+                setGameId(payload.new.current_game_id)
+              }
+              
+              // Fetch player names when lobby updates
+              if (payload.new.host_id) {
+                const { data: hostData } = await supabase
+                  .from('users')
+                  .select('username')
+                  .eq('id', payload.new.host_id)
+                  .single()
+                setPlayer1Name(hostData?.username || 'Anonymous')
+              }
+              
+              if (payload.new.player2_id) {
+                const { data: player2Data } = await supabase
+                  .from('users')
+                  .select('username')
+                  .eq('id', payload.new.player2_id)
+                  .single()
+                setPlayer2Name(player2Data?.username || 'Anonymous')
+              }
+            }
+          }
+        )
+        .subscribe((status) => {
+          console.log('Subscription status:', status)
+        })
+
+      // Subscribe to game updates
+      gameChannel = supabase
+        .channel(`game_${lobbyId}`)
+        .on(
+          'postgres_changes',
+          {
+            event: '*',
+            schema: 'public',
+            table: 'games',
+            filter: `lobby_id=eq.${lobbyId}`
+          },
+          (payload) => {
+            console.log('Game update:', payload)
+            if (payload.new) {
+              setGameId(payload.new.id)
+            }
+          }
+        )
+        .subscribe((status) => {
+          console.log('Game subscription status:', status)
+        })
+    }
+
+    setupSubscriptions()
 
     // Initial fetch of lobby data
     const fetchLobby = async () => {
@@ -375,8 +380,12 @@ function LobbyView({ user }) {
 
     return () => {
       console.log('Cleaning up lobby subscriptions')
-      supabase.removeChannel(channel)
-      supabase.removeChannel(gameChannel)
+      if (channel) {
+        supabase.removeChannel(channel)
+      }
+      if (gameChannel) {
+        supabase.removeChannel(gameChannel)
+      }
     }
   }, [lobbyId, user?.id])
 

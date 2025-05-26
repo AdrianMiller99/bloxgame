@@ -203,7 +203,10 @@ router.post('/:id/join', async (req, res) => {
     // Update lobby with new player
     const { data: updatedLobby, error: updateError } = await supabase
       .from('lobbies')
-      .update({ player2_id: playerId })
+      .update({ 
+        player2_id: playerId,
+        guest_control_scheme: lobby.host_control_scheme === 'movement' ? 'rotation' : 'movement' // Set opposite of host's scheme
+      })
       .eq('id', id)
       .select()
       .single()
@@ -223,6 +226,25 @@ router.post('/:id/join', async (req, res) => {
         }
       }
       return res.status(500).json({ error: 'Error updating lobby' })
+    }
+
+    // Broadcast the lobby update
+    try {
+      const { error: broadcastError } = await supabase
+        .channel(`lobby_${id}`)
+        .send({
+          type: 'broadcast',
+          event: 'lobby_update',
+          payload: updatedLobby
+        })
+
+      if (broadcastError) {
+        console.error('Error broadcasting lobby update:', broadcastError)
+      } else {
+        console.log('Lobby update broadcasted successfully')
+      }
+    } catch (broadcastError) {
+      console.error('Error broadcasting lobby update:', broadcastError)
     }
 
     res.json(updatedLobby)
