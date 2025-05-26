@@ -265,6 +265,45 @@ router.post('/:id/leave', async (req, res) => {
           return res.status(500).json({ error: deleteError.message })
         }
 
+        // If there is a current game, end it as 'player_left'
+        if (lobby.current_game_id) {
+          // Fetch the game to get all its data
+          const { data: gameToEnd, error: gameError } = await supabase
+            .from('games')
+            .select('*')
+            .eq('id', lobby.current_game_id)
+            .single()
+
+          if (gameError) {
+            console.error('Error fetching game to end:', gameError)
+          } else if (gameToEnd) {
+            // Update the game in the database
+            await supabase
+              .from('games')
+              .update({
+                status: 'ended',
+                end_reason: 'player_left'
+              })
+              .eq('id', lobby.current_game_id)
+
+            // Broadcast the game update to the game channel
+            // with the full game object
+            const updatedGamePayload = {
+              ...gameToEnd, // Spread existing game data
+              status: 'ended',
+              end_reason: 'player_left'
+            }
+
+            await supabase
+              .channel(`game_${lobby.current_game_id}`)
+              .send({
+                type: 'broadcast',
+                event: 'game_update',
+                payload: updatedGamePayload
+              })
+          }
+        }
+
         // Broadcast the deletion to all clients in real-time
         try {
           const { error: broadcastError } = await supabase
@@ -301,6 +340,45 @@ router.post('/:id/leave', async (req, res) => {
         if (updateError) {
           console.error('Error updating lobby:', updateError)
           return res.status(500).json({ error: updateError.message })
+        }
+
+        // If there is a current game, end it as 'player_left'
+        if (lobby.current_game_id) {
+          // Fetch the game to get all its data
+          const { data: gameToEnd, error: gameError } = await supabase
+            .from('games')
+            .select('*')
+            .eq('id', lobby.current_game_id)
+            .single()
+
+          if (gameError) {
+            console.error('Error fetching game to end:', gameError)
+          } else if (gameToEnd) {
+            // Update the game in the database
+            await supabase
+              .from('games')
+              .update({
+                status: 'ended',
+                end_reason: 'player_left'
+              })
+              .eq('id', lobby.current_game_id)
+
+            // Broadcast the game update to the game channel
+            // with the full game object
+            const updatedGamePayload = {
+              ...gameToEnd, // Spread existing game data
+              status: 'ended',
+              end_reason: 'player_left'
+            }
+
+            await supabase
+              .channel(`game_${lobby.current_game_id}`)
+              .send({
+                type: 'broadcast',
+                event: 'game_update',
+                payload: updatedGamePayload
+              })
+          }
         }
 
         // Broadcast the update to all clients in real-time
@@ -345,6 +423,45 @@ router.post('/:id/leave', async (req, res) => {
     if (updateError) {
       console.error('Error updating lobby:', updateError)
       return res.status(500).json({ error: updateError.message })
+    }
+
+    // If there is a current game, end it as 'player_left'
+    if (lobby.current_game_id) {
+      // Fetch the game to get all its data
+      const { data: gameToEnd, error: gameError } = await supabase
+        .from('games')
+        .select('*')
+        .eq('id', lobby.current_game_id)
+        .single()
+
+      if (gameError) {
+        console.error('Error fetching game to end:', gameError)
+      } else if (gameToEnd) {
+        // Update the game in the database
+        await supabase
+          .from('games')
+          .update({
+            status: 'ended',
+            end_reason: 'player_left'
+          })
+          .eq('id', lobby.current_game_id)
+
+        // Broadcast the game update to the game channel
+        // with the full game object
+        const updatedGamePayload = {
+          ...gameToEnd, // Spread existing game data
+          status: 'ended',
+          end_reason: 'player_left'
+        }
+
+        await supabase
+          .channel(`game_${lobby.current_game_id}`)
+          .send({
+            type: 'broadcast',
+            event: 'game_update',
+            payload: updatedGamePayload
+          })
+      }
     }
 
     // Broadcast the update to all clients in real-time
