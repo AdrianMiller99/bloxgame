@@ -1,3 +1,11 @@
+/**
+ * @fileoverview Scores component for displaying global and user-specific Tetris game scores
+ * with pagination, ranking, and user information. Provides both global leaderboard and 
+ * personal score history with real-time user data fetching.
+ * @author Adrian, Marco and Shukanand
+ * @version 1.0.0
+ */
+
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import Header from './Header'
@@ -5,6 +13,23 @@ import '../styles/Scores.css'
 
 const API_URL = import.meta.env.VITE_API_URL
 
+/**
+ * Generates a display name for a user based on available information
+ * @function getDisplayName
+ * @param {Object} user - User object from database
+ * @param {string} currentUserId - ID of the currently logged-in user
+ * @param {string} idFromScore - User ID from the score record
+ * @returns {string} Display name for the user
+ * @example
+ * // Returns "Du" for current user
+ * getDisplayName(userObj, "123", "123")
+ * 
+ * // Returns username if available
+ * getDisplayName({username: "player1"}, "123", "456")
+ * 
+ * // Returns "Gast" for guest users
+ * getDisplayName(null, "123", "uuid-string")
+ */
 function getDisplayName(user, currentUserId, idFromScore) {
   if ((user && String(user.id) === String(currentUserId)) || String(idFromScore) === String(currentUserId)) {
     return 'Du';
@@ -24,17 +49,59 @@ function getDisplayName(user, currentUserId, idFromScore) {
   return 'Unbekannt';
 }
 
+/**
+ * Formats a date string to German locale format
+ * @function formatDate
+ * @param {string} dateString - ISO date string
+ * @returns {string} Formatted date in DD.MM.YYYY format
+ * @example
+ * formatDate("2024-01-15T10:30:00Z") // Returns "15.01.2024"
+ */
 function formatDate(dateString) {
   const d = new Date(dateString)
   return d.toLocaleDateString('de-DE')
 }
 
+/**
+ * Calculates the global rank of a score based on all score IDs
+ * @function getGlobalRank
+ * @param {string} scoreId - ID of the score to rank
+ * @param {string[]} allIds - Array of all score IDs in ranking order
+ * @returns {number|null} Global rank (1-based) or null if not found
+ * @example
+ * getGlobalRank("score123", ["score456", "score123", "score789"]) // Returns 2
+ */
 function getGlobalRank(scoreId, allIds) {
   const idx = allIds.indexOf(scoreId);
   return idx !== -1 ? idx + 1 : null;
 }
 
+/**
+ * Scores component for displaying Tetris game leaderboards and user statistics
+ * @component
+ * @param {Object} props - Component props
+ * @param {Object} props.user - Current authenticated user object
+ * @param {string} props.user.id - User's unique identifier
+ * @param {string} props.user.email - User's email address
+ * @returns {JSX.Element} Scores page with global and personal leaderboards
+ * 
+ * @description
+ * This component provides a comprehensive score viewing interface with:
+ * - Global leaderboard with pagination
+ * - Personal score history for authenticated users
+ * - Personal highscore display with global ranking
+ * - User information fetching and display
+ * - Tab-based navigation between global and personal scores
+ * 
+ * @example
+ * // Basic usage with authenticated user
+ * <Scores user={{id: "123", email: "user@example.com"}} />
+ * 
+ * // Usage without authentication (shows only global scores)
+ * <Scores user={null} />
+ */
 function Scores({ user }) {
+  // State for global scores and pagination
   const [globalScores, setGlobalScores] = useState([])
   const [userScores, setUserScores] = useState([])
   const [globalTotal, setGlobalTotal] = useState(0)
@@ -47,7 +114,11 @@ function Scores({ user }) {
   const [allGlobalScoreIds, setAllGlobalScoreIds] = useState([])
   const PAGE_SIZE = 10
 
-  // Lade alle Score-IDs einmal beim Mount
+  /**
+   * Fetches all global score IDs for ranking calculations
+   * @effect
+   * @dependency [] - Runs once on component mount
+   */
   useEffect(() => {
     const fetchAllScoreIds = async () => {
       try {
@@ -61,7 +132,11 @@ function Scores({ user }) {
     fetchAllScoreIds()
   }, [])
 
-  // Lade paginierte Scores und Userinfos
+  /**
+   * Fetches paginated scores and user information
+   * @effect
+   * @dependency [globalPage, userPage, user] - Runs when pagination or user changes
+   */
   useEffect(() => {
     const fetchScores = async () => {
       setLoading(true)
@@ -107,6 +182,14 @@ function Scores({ user }) {
     fetchScores()
   }, [globalPage, userPage, user])
 
+  /**
+   * Fetches user information from Supabase for given user IDs
+   * @async
+   * @function fetchUserInfos
+   * @param {string[]} ids - Array of user IDs to fetch information for
+   * @returns {Promise<Object>} Map of user ID to user information
+   * @throws {Error} When Supabase query fails
+   */
   const fetchUserInfos = async (ids) => {
     if (!ids.length) return {}
     const { data, error } = await supabase
@@ -128,10 +211,28 @@ function Scores({ user }) {
     return map
   }
 
-  // Pagination-Handler
+  /**
+   * Handles pagination for global scores
+   * @function handleGlobalPrev
+   */
   const handleGlobalPrev = () => setGlobalPage((p) => Math.max(1, p - 1))
+  
+  /**
+   * Handles pagination for global scores
+   * @function handleGlobalNext
+   */
   const handleGlobalNext = () => setGlobalPage((p) => p * PAGE_SIZE < globalTotal ? p + 1 : p)
+  
+  /**
+   * Handles pagination for user scores
+   * @function handleUserPrev
+   */
   const handleUserPrev = () => setUserPage((p) => Math.max(1, p - 1))
+  
+  /**
+   * Handles pagination for user scores
+   * @function handleUserNext
+   */
   const handleUserNext = () => setUserPage((p) => p * PAGE_SIZE < userTotal ? p + 1 : p)
 
   // Globales Ranking des persönlichen Highscores berechnen

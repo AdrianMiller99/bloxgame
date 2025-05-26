@@ -1,16 +1,73 @@
+/**
+ * @fileoverview Profile component for user profile management and settings.
+ * Allows authenticated users to view and edit their profile information including
+ * username updates with real-time validation and saving functionality.
+ * @author Adrian, Marco and Shukanand
+ * @version 1.0.0
+ */
+
 import { useState, useRef, useEffect } from 'react'
 import Header from './Header'
 import '../styles/Profile.css'
 
+/**
+ * Profile component for managing user profile information
+ * @component
+ * @param {Object} props - Component props
+ * @param {Object|null} props.user - Current authenticated user object
+ * @param {string} props.user.id - User's unique identifier
+ * @param {string} props.user.email - User's email address
+ * @param {Object} props.user.user_metadata - User metadata from authentication provider
+ * @param {string} props.user.user_metadata.avatar_url - URL to user's avatar image
+ * @returns {JSX.Element} Profile management interface
+ * 
+ * @description
+ * This component provides a user profile management interface with:
+ * - User avatar display with fallback
+ * - Email display (read-only)
+ * - Username editing with validation
+ * - Real-time save functionality
+ * - Error handling and success feedback
+ * - Responsive layout with dynamic avatar sizing
+ * 
+ * @example
+ * // Basic usage with authenticated user
+ * <Profile user={{
+ *   id: "123",
+ *   email: "user@example.com",
+ *   user_metadata: { avatar_url: "https://example.com/avatar.jpg" }
+ * }} />
+ * 
+ * // Usage without authentication (shows login prompt)
+ * <Profile user={null} />
+ */
 function Profile({ user }) {
+  /** @type {[string, Function]} Username state */
   const [username, setUsername] = useState('')
+  
+  /** @type {[boolean, Function]} Saving operation state */
   const [saving, setSaving] = useState(false)
+  
+  /** @type {[boolean, Function]} Success message state */
   const [success, setSuccess] = useState(false)
+  
+  /** @type {[string, Function]} Error message state */
   const [error, setError] = useState('')
+  
+  /** @type {React.RefObject} Reference to info box for height calculation */
   const infoBoxRef = useRef(null)
+  
+  /** @type {React.RefObject} Reference to avatar element */
   const avatarRef = useRef(null)
+  
+  /** @type {[number, Function]} Dynamic avatar height state */
   const [avatarHeight, setAvatarHeight] = useState(80)
 
+  /**
+   * Fetches user data and initializes username field
+   * @effect
+   * @dependency [user?.id] - Runs when user ID changes
+   */
   useEffect(() => {
     if (!user?.id) return;
     const fetchUser = async () => {
@@ -30,12 +87,18 @@ function Profile({ user }) {
     // eslint-disable-next-line
   }, [user?.id])
 
+  /**
+   * Updates avatar height to match info box height for responsive layout
+   * @effect
+   * @dependency [username, saving] - Runs when content changes affect layout
+   */
   useEffect(() => {
     if (infoBoxRef.current) {
       setAvatarHeight(infoBoxRef.current.offsetHeight)
     }
   }, [username, saving])
 
+  // Early return for unauthenticated users
   if (!user) {
     return (
       <div>
@@ -52,6 +115,16 @@ function Profile({ user }) {
     )
   }
 
+  /**
+   * Handles saving user profile changes to the backend
+   * @async
+   * @function handleSave
+   * @throws {Error} When save operation fails
+   * 
+   * @description
+   * Validates and saves the username to the backend API. Provides
+   * real-time feedback through loading states and error/success messages.
+   */
   const handleSave = async () => {
     setSaving(true)
     setError('')
